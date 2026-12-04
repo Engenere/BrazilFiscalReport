@@ -11,7 +11,14 @@ VOLUME_LINE_HEIGHT = 3.5
 # factor), line height of the header row and inner padding of every cell.
 PRODUCT_LINE_HEIGHT = 2.5
 PRODUCT_HEADER_LINE_HEIGHT = 2.2
+PRODUCT_HEADER_FONT_SIZE = 5
 PRODUCT_CELL_PADDING = 0.5
+# The columns after the description are as wide as their content plus a slack
+# (multiplied by the font size factor), which leaves the rest of the table to
+# the description. They only get narrower than that to keep a minimum width
+# for it.
+PRODUCT_COLUMN_SLACK = 1.5
+PRODUCT_DESCRIPTION_MIN_WIDTH = 30
 # QR Code box printed beside "DADOS ADICIONAIS" (NT 2026.010, item 4.5). The
 # size follows the only rule published so far for the QR Code of the NF-e
 # model 55 (NT 2026.003, item 3.4): 22 mm of code inside a box of at least

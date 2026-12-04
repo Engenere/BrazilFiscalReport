@@ -3,7 +3,9 @@
 
 import re
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from itertools import zip_longest
+from typing import NamedTuple
 from xml.etree.ElementTree import Element
 
 from fpdf.enums import MethodReturnValue
@@ -23,7 +25,7 @@ from ..utils import (
     merge_if_different,
 )
 from ..xfpdf import xFPDF
-from .config import DanfeConfig, FontSize, InvoiceDisplay, ReceiptPosition
+from .config import DanfeConfig, InvoiceDisplay, ReceiptPosition
 from .danfe_basic_field import DanfeBasicField
 from .danfe_block import DanfeBlock
 from .danfe_code import DanfeCode
@@ -33,6 +35,9 @@ from .danfe_conf import (
     HEIGHT_FONT_BLOCK_DESC,
     MAX_VOLUME_LINES,
     PRODUCT_CELL_PADDING,
+    PRODUCT_COLUMN_SLACK,
+    PRODUCT_DESCRIPTION_MIN_WIDTH,
+    PRODUCT_HEADER_FONT_SIZE,
     PRODUCT_HEADER_LINE_HEIGHT,
     PRODUCT_LINE_HEIGHT,
     QR_CODE_BLOCK_GAP,
@@ -70,10 +75,29 @@ RECEIPT_DELIVERY = "delivery"
 # Segment alignment that marks the gap between the two columns of a cell of
 # the product table: drawn as a vertical line instead of text.
 COLUMN_SEPARATOR = "column_separator"
+# Width of that gap, as text in the font of the item rows.
+PAIRED_COLUMNS_GAP = " " * 3
+# Non-breaking space: no line break there when the text is wrapped.
+NBSP = "\u00a0"
+
+
+class TextSegment(NamedTuple):
+    """Text of a cell of the product table; `x` is relative to the cell."""
+
+    x: float
+    width: float
+    text: str
+    align: str
+    style: str = ""
 
 
 def extract_text(node: Element, tag: str) -> str:
     return get_tag_text(node, URL, tag)
+
+
+def unbreakable(text: str) -> str:
+    """Keep a fiscal code of the item description whole when it is wrapped."""
+    return text.replace(" ", NBSP)
 
 
 def format_optional_number(node: Element, tag: str, precision: int = 2) -> str:
@@ -208,6 +232,9 @@ class DanfeNt2026010(xFPDF):
         self.products = self._get_products_info()
 
         self.add_page(orientation=self.orientation)
+        # set on the first page, the one where the product table is the
+        # narrowest in landscape
+        self.product_col_widths, self.pair_item_taxes = self._product_table_layout()
 
         # simulate render for get block sizes.
         addit_data = self._get_additional_data_content()
@@ -404,7 +431,8 @@ class DanfeNt2026010(xFPDF):
         )
         return receipt_text
 
-    def _build_inf_ad_prod(self, prod, inf_ad_prod):
+    def _build_inf_ad_prod(self, prod):
+        """The fields of the item printed after its name, on the same line."""
         add_infos = []
 
         prefix = self.product_description_config.branch_info_prefix
@@ -438,13 +466,6 @@ class DanfeNt2026010(xFPDF):
                     extract_text(_med, "vPMC"), self.quantity_precision
                 )
                 add_infos.append(f"cProdANVISA: {c_prod_anvisa} PMC: {v_pmc}")
-        cbenef = extract_text(prod, "cBenef")
-        ccredpresumido = extract_text(prod, "cCredPresumido")
-
-        if cbenef:
-            add_infos.append(f"cBenef: {cbenef}")
-        if ccredpresumido:
-            add_infos.append(f"cCredPresumido: {ccredpresumido}")
         if self.product_description_config.display_xped:
             x_ped = extract_text(prod, "xPed")
             if x_ped:
@@ -452,11 +473,7 @@ class DanfeNt2026010(xFPDF):
                 item = f" Item: {n_item_ped}" if n_item_ped else ""
                 add_infos.append(f"Pedido: {x_ped}{item}")
 
-        if self.product_description_config.display_additional_info and inf_ad_prod:
-            add_infos.append(inf_ad_prod)
-
-        add_infos_text = "\n".join(add_infos)
-        return add_infos_text
+        return " ".join(add_infos)
 
     def _get_products_info(self):
         products = []
@@ -464,18 +481,25 @@ class DanfeNt2026010(xFPDF):
             el_prod = _det.find(f"{URL}prod")
             el_imp_ICMS = _det.find(f"{URL}ICMS")
 
-            inf_ad_prod = self._build_inf_ad_prod(
-                el_prod, extract_text(_det, "infAdProd")
-            )
+            # The fields of the item follow its name on the same line, with
+            # no line break between them, which keeps the rows short.
             x_prod = extract_text(el_prod, "xProd")
-            description = self._merge_product_description(x_prod, inf_ad_prod)
-            # NCM and the IBS/CBS tax classification go to the bottom of the
-            # description (NT 2026.010, item 4.3).
-            fiscal_ids = f"[NCM {extract_text(el_prod, 'NCM')}]"
-            c_class_trib = extract_text(_det, "cClassTrib")
-            if c_class_trib:
-                fiscal_ids += f" [cClassTrib {c_class_trib}]"
-            description += "\n" + fiscal_ids
+            extra_fields = self._build_inf_ad_prod(el_prod)
+            description = " ".join(filter(None, (x_prod, extra_fields)))
+            # A free text, which would read as part of the product name: it
+            # is printed on its own line, in italic.
+            additional_info = ""
+            if self.product_description_config.display_additional_info:
+                additional_info = extract_text(_det, "infAdProd").strip()
+            # NCM and the IBS/CBS tax classification go to the end of the
+            # description (NT 2026.010, item 4.3), and so do the other fiscal
+            # codes of the item, in the same format.
+            fiscal_ids = [f"[NCM {extract_text(el_prod, 'NCM')}]"]
+            for tag in ("cClassTrib", "cBenef", "cCredPresumido"):
+                code = extract_text(_det, tag)
+                if code:
+                    fiscal_ids.append(f"[{tag} {code}]")
+            fiscal_ids = " ".join(map(unbreakable, fiscal_ids))
 
             u_com = extract_text(el_prod, "uCom")
             q_com = format_number(
@@ -517,6 +541,8 @@ class DanfeNt2026010(xFPDF):
             product = ProductInfo(
                 code=extract_text(el_prod, "cProd"),
                 description=description,
+                additional_info=additional_info,
+                fiscal_ids=fiscal_ids,
                 cst_cfop=cst_cfop,
                 qty_unit=qty_unit,
                 unit_price=unit_price,
@@ -671,14 +697,6 @@ class DanfeNt2026010(xFPDF):
             products_for_next_pages,
         )
 
-    def _merge_product_description(self, x_prod, inf_ad_prod):
-        desc = x_prod
-        if inf_ad_prod:
-            desc += "\n" + inf_ad_prod
-        # normalize
-        # desc = " ".join(re.split(r"\s+", desc.strip(), flags=re.UNICODE))
-        return desc
-
     def _split_additional_data_in_products(
         self,
         available_height_product_table,
@@ -708,15 +726,98 @@ class DanfeNt2026010(xFPDF):
                     addit_data_next_pages = []
         return addit_data, addit_data_next_pages
 
-    def _product_col_widths(self) -> tuple[float | None, ...]:
-        # CÓDIGO, DESCRIÇÃO, CST/CFOP, QTD/UN, VLR UNIT, VLR TOTAL,
-        # BASES DE CÁLCULO, ALÍQUOTAS, VALOR DOS TRIBUTOS
-        if self.default_font_factor is FontSize.SMALL.value:
-            return (13, None, 13, 15, 15, 15, 25, 28, 36)
-        elif self.default_font_factor is FontSize.BIG.value:
-            return (15, None, 17, 18, 18, 18, 29, 24, 28)
+    def _product_titles(self):
+        return (
+            "DESCRIÇÃO DO PRODUTO / SERVIÇO",
+            "CSOSN / CFOP" if self.crt in ["1", "4"] else "CST / CFOP",
+            "QTD / UN",
+            "VLR UNIT",
+            "VLR TOTAL",
+            "BASES DE CÁLCULO",
+            "ALÍQUOTAS",
+            "VALOR DOS TRIBUTOS",
+        )
 
-        raise ValueError(f"Unsupported FontSize: {self.default_font_factor}")
+    def _product_table_layout(self):
+        """
+        Return the widths of the columns after the description and whether
+        the item taxes are printed two per line, both set once for the whole
+        DANFE.
+
+        Those columns are as wide as their content, so the description gets
+        all the width they do not need. Printing the taxes one per line makes
+        their columns narrower and the rows taller, so it is only chosen when
+        the table gets shorter that way, or to keep the minimum width of the
+        description.
+        """
+        paired = self._product_col_widths(pair_taxes=True)
+        stacked = self._product_col_widths(pair_taxes=False)
+        available = self.edw - PRODUCT_DESCRIPTION_MIN_WIDTH
+        if sum(stacked) > available:
+            # too wide even so: every column gives up part of its width
+            scale = available / sum(stacked)
+            return [w * scale for w in stacked], False
+        if sum(paired) > available:
+            return stacked, False
+        if paired != stacked:
+            with self._product_cell_margin():
+                lines_paired = self._count_product_lines(paired, True)
+                lines_stacked = self._count_product_lines(stacked, False)
+            if lines_stacked < lines_paired:
+                return stacked, False
+        return paired, True
+
+    @contextmanager
+    def _product_cell_margin(self):
+        """
+        The cells of the product table are padded by PRODUCT_CELL_PADDING, so
+        their text is wrapped and placed without fpdf2's own interior cell
+        margin.
+        """
+        c_margin = self.c_margin
+        self.c_margin = 0
+        try:
+            yield
+        finally:
+            self.c_margin = c_margin
+
+    def _product_col_widths(self, pair_taxes):
+        """
+        Widths of the columns after the description: the widest content of
+        each one among all the items, or the longest word of its title, plus
+        the padding of the cell and a slack.
+        """
+        self.set_font(self.default_font, "B", PRODUCT_HEADER_FONT_SIZE)
+        widths = [
+            max(self.get_string_width(word) for word in title.split())
+            for title in self._product_titles()[1:]
+        ]
+        self._set_product_font()
+        tax_width = self._paired_width if pair_taxes else self._stacked_width
+        for product in self.products:
+            contents = (
+                self._labeled_max_width(product.cst_cfop),
+                self._text_width(product.qty_unit),
+                self._text_width(product.unit_price),
+                self._text_width(product.total_price),
+                self._labeled_max_width(product.tax_bases),
+                tax_width(*product.tax_rates),
+                tax_width(*product.tax_values),
+            )
+            widths = [max(pair) for pair in zip(widths, contents, strict=True)]
+        slack = PRODUCT_COLUMN_SLACK * self.default_font_factor
+        return [w + 2 * PRODUCT_CELL_PADDING + slack for w in widths]
+
+    def _all_product_col_widths(self, col_widths):
+        """Add the description, which takes the width the others leave."""
+        return [self.edw - sum(col_widths), *col_widths]
+
+    def _count_product_lines(self, col_widths, pair_taxes):
+        col_widths = self._all_product_col_widths(col_widths)
+        return sum(
+            max(map(len, self._product_row_cells(product, col_widths, pair_taxes)))
+            for product in self.products
+        )
 
     def _draw_void_watermark(self):
         """
@@ -1642,20 +1743,14 @@ class DanfeNt2026010(xFPDF):
             description="DADOS DOS PRODUTOS / SERVIÇOS",
             pdf=self,
         ).render()
-        col_widths = self._product_col_widths()
-        none_width = self.edw - sum(filter(None, col_widths))
-        col_widths = [w if w is not None else none_width for w in col_widths]
+        col_widths = self._all_product_col_widths(self.product_col_widths)
         y_before = self.get_y()
         x_before = self.get_x()
 
-        # The cells are padded by PRODUCT_CELL_PADDING, so the text is placed
-        # without fpdf2's own interior cell margin.
-        c_margin = self.c_margin
-        self.c_margin = 0
-        rows_heights = [self._draw_product_header(col_widths)]
-        for product in products:
-            rows_heights.append(self._draw_product_row(product, col_widths))
-        self.c_margin = c_margin
+        with self._product_cell_margin():
+            rows_heights = [self._draw_product_header(col_widths)]
+            for product in products:
+                rows_heights.append(self._draw_product_row(product, col_widths))
         self.x = x_before
 
         product_height = self.get_y() - y_before
@@ -1684,19 +1779,8 @@ class DanfeNt2026010(xFPDF):
         return rows_heights, add_info_lines, max_add_info_lines
 
     def _draw_product_header(self, col_widths):
-        cst_title = "CSOSN / CFOP" if self.crt in ["1", "4"] else "CST / CFOP"
-        titles = (
-            "CÓDIGO",
-            "DESCRIÇÃO DO PRODUTO / SERVIÇO",
-            cst_title,
-            "QTD / UN",
-            "VLR UNIT",
-            "VLR TOTAL",
-            "BASES DE CÁLCULO",
-            "ALÍQUOTAS",
-            "VALOR DOS TRIBUTOS",
-        )
-        self.set_font(self.default_font, "B", 5)
+        titles = self._product_titles()
+        self.set_font(self.default_font, "B", PRODUCT_HEADER_FONT_SIZE)
         line_h = PRODUCT_HEADER_LINE_HEIGHT
         titles_lines = [
             self._split_text_lines(title, w - 2 * PRODUCT_CELL_PADDING)
@@ -1718,14 +1802,15 @@ class DanfeNt2026010(xFPDF):
         self.set_xy(x=x - sum(col_widths), y=y + height)
         return height
 
-    def _draw_product_row(self, product, col_widths):
+    def _set_product_font(self):
         self.set_font(
             self.default_font, "", self.get_font_size("PRODUCT_DESCRIPTION", True)
         )
-        line_h = PRODUCT_LINE_HEIGHT * self.default_font_factor
-        inner_widths = [w - 2 * PRODUCT_CELL_PADDING for w in col_widths]
+
+    def _product_row_cells(self, product, col_widths, pair_taxes):
+        """Return the lines of each cell of the item, as drawable segments."""
+        self._set_product_font()
         (
-            w_code,
             w_desc,
             w_cst_cfop,
             w_qty,
@@ -1734,19 +1819,19 @@ class DanfeNt2026010(xFPDF):
             w_bases,
             w_rates,
             w_values,
-        ) = inner_widths
+        ) = (w - 2 * PRODUCT_CELL_PADDING for w in col_widths)
 
         # ALÍQUOTAS and VALOR DOS TRIBUTOS share the same order of taxes, so
-        # both are printed in two columns only when both fit that way.
-        tax_rates = self._labeled_lines_paired(*product.tax_rates, w_rates)
-        tax_values = self._labeled_lines_paired(*product.tax_values, w_values)
-        if tax_rates is None or tax_values is None:
+        # both are printed the same way: in two columns or one tax per line.
+        if pair_taxes:
+            tax_rates = self._labeled_lines_paired(*product.tax_rates, w_rates)
+            tax_values = self._labeled_lines_paired(*product.tax_values, w_values)
+        else:
             tax_rates = self._labeled_lines(interleave(*product.tax_rates), w_rates)
             tax_values = self._labeled_lines(interleave(*product.tax_values), w_values)
 
-        cells = [
-            self._text_lines(product.code, w_code, "L"),
-            self._text_lines(product.description, w_desc, "L"),
+        return [
+            self._description_lines(product, w_desc),
             self._labeled_lines(product.cst_cfop, w_cst_cfop),
             self._text_lines(product.qty_unit, w_qty, "C"),
             self._text_lines(product.unit_price, w_unit_price, "R"),
@@ -1755,6 +1840,10 @@ class DanfeNt2026010(xFPDF):
             tax_rates,
             tax_values,
         ]
+
+    def _draw_product_row(self, product, col_widths):
+        cells = self._product_row_cells(product, col_widths, self.pair_item_taxes)
+        line_h = PRODUCT_LINE_HEIGHT * self.default_font_factor
         height = max(1, *(len(lines) for lines in cells)) * line_h
         height += 2 * PRODUCT_CELL_PADDING
 
@@ -1765,11 +1854,15 @@ class DanfeNt2026010(xFPDF):
             separators = set()
             for i, segments in enumerate(lines):
                 y_line = y + PRODUCT_CELL_PADDING + i * line_h
-                for x_offset, w_segment, text, align in segments:
+                for x_offset, w_segment, text, align, style in segments:
                     if align == COLUMN_SEPARATOR:
                         separators.add(x_inner + x_offset + w_segment / 2)
                     elif text:
+                        if style != self.font_style:
+                            self.set_font(style=style)
                         self.set_xy(x=x_inner + x_offset, y=y_line)
+                        # the non-breaking spaces only guide the wrapping
+                        text = text.replace(NBSP, " ")
                         self.cell(w=w_segment, h=line_h, text=text, align=align)
             if separators:
                 with self.local_context(line_width=0.1):
@@ -1788,13 +1881,54 @@ class DanfeNt2026010(xFPDF):
             output=MethodReturnValue.LINES,
         )
 
-    def _text_lines(self, text, width, align):
+    def _text_width(self, text):
+        return max(self.get_string_width(line) for line in text.split("\n"))
+
+    def _text_lines(self, text, width, align, style=""):
         """Wrap `text` and return its lines as drawable segments."""
         if not text:
             return []
-        return [
-            [(0, width, line, align)] for line in self._split_text_lines(text, width)
-        ]
+        self.set_font(style=style)
+        lines = self._split_text_lines(text, width)
+        self.set_font(style="")
+        return [[TextSegment(0, width, line, align, style)] for line in lines]
+
+    def _description_lines(self, product, width):
+        """
+        The product code in bold, as the reference layout of NT 2026.010 has
+        no column for it, followed by the name and the fields of the item;
+        the additional information in italic, on its own line; then NCM and
+        cClassTrib.
+        """
+        code = f"{product.code}:" if product.code else ""
+        lines = self._text_lines(code, width, "L", "B")
+        lines = self._flow_text(lines, product.description, width)
+        lines += self._text_lines(product.additional_info, width, "L", "I")
+        return self._flow_text(lines, product.fiscal_ids, width)
+
+    def _flow_text(self, lines, text, width):
+        """
+        Wrap `text` after `lines`: beside the last of them while its words
+        fit there, then below it, on the whole width of the cell.
+        """
+        if not lines:
+            return self._text_lines(text, width, "L")
+        *lines, last_line = lines
+        self.set_font(style=last_line[-1].style)
+        x = last_line[-1].x + self.get_string_width(last_line[-1].text + " ")
+        self.set_font(style="")
+        first_line, _, text = text.partition("\n")
+        words = first_line.split(" ")
+        fitting = 0
+        while fitting < len(words) and (
+            self.get_string_width(" ".join(words[: fitting + 1])) <= width - x
+        ):
+            fitting += 1
+        if fitting:
+            beside = TextSegment(x, width - x, " ".join(words[:fitting]), "L")
+            last_line = [*last_line, beside]
+        text = "\n".join(filter(None, (" ".join(words[fitting:]), text)))
+        return [*lines, last_line, *self._text_lines(text, width, "L")]
 
     def _labeled_width(self, item):
         width = self.get_string_width(item.label)
@@ -1803,10 +1937,30 @@ class DanfeNt2026010(xFPDF):
             width += self.get_string_width(" ") + self.get_string_width(item.value)
         return width
 
+    def _labeled_max_width(self, items):
+        return max((self._labeled_width(item) for item in items), default=0)
+
+    def _stacked_width(self, lefts, rights):
+        """Width of two columns of labeled values printed one per line."""
+        return self._labeled_max_width(lefts + rights)
+
+    def _paired_width(self, lefts, rights):
+        """Width of two columns of labeled values printed side by side."""
+        if not lefts or not rights:
+            return self._labeled_max_width(lefts or rights)
+        return (
+            self._labeled_max_width(lefts)
+            + self.get_string_width(PAIRED_COLUMNS_GAP)
+            + self._labeled_max_width(rights)
+        )
+
     @staticmethod
     def _labeled_segments(item, x, width):
         """Label on the left and value on the right, as in "ICMS   1.234,56"."""
-        return [(x, width, item.label, "L"), (x, width, item.value, "R")]
+        return [
+            TextSegment(x, width, item.label, "L"),
+            TextSegment(x, width, item.value, "R"),
+        ]
 
     def _labeled_lines(self, items, width):
         """One labeled value per line; the value wraps if it does not fit."""
@@ -1815,26 +1969,23 @@ class DanfeNt2026010(xFPDF):
             if self._labeled_width(item) <= width:
                 lines.append(self._labeled_segments(item, 0, width))
             else:
-                lines.append([(0, width, item.label, "L")])
+                lines.append([TextSegment(0, width, item.label, "L")])
                 if item.value:
-                    lines.append([(0, width, item.value, "R")])
+                    lines.append([TextSegment(0, width, item.value, "R")])
         return lines
 
     def _labeled_lines_paired(self, lefts, rights, width):
         """
         Two columns of labeled values split by a vertical line, as in
-        "ICMS  12,00% | CBS  0,90%". Return None when they do not fit in `width`.
+        "ICMS  12,00% | CBS  0,90%". The width of the column is set for them
+        to fit (see `_product_table_layout`).
         """
         if not lefts or not rights:
             # a single column: no line, values on the right edge
             return self._labeled_lines(lefts or rights, width)
-        w_separator = self.get_string_width(" " * 3)
-        w_left = max((self._labeled_width(item) for item in lefts), default=0)
-        w_right = max((self._labeled_width(item) for item in rights), default=0)
-        slack = width - w_left - w_separator - w_right
-        if slack < 0:
-            return None
-        w_left += slack / 2
+        w_separator = self.get_string_width(PAIRED_COLUMNS_GAP)
+        w_left = self._labeled_max_width(lefts)
+        w_left += (width - self._paired_width(lefts, rights)) / 2
         x_right = w_left + w_separator
         lines = []
         for left, right in zip_longest(lefts, rights):
@@ -1842,7 +1993,7 @@ class DanfeNt2026010(xFPDF):
             if left is not None:
                 segments += self._labeled_segments(left, 0, w_left)
             if left is not None and right is not None:
-                segments.append((w_left, w_separator, "", COLUMN_SEPARATOR))
+                segments.append(TextSegment(w_left, w_separator, "", COLUMN_SEPARATOR))
             if right is not None:
                 segments += self._labeled_segments(right, x_right, width - x_right)
             lines.append(segments)

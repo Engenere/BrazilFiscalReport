@@ -7,8 +7,13 @@ class LabeledValue(NamedTuple):
 
 
 class ProductInfo(NamedTuple):
+    # The code, the description (the name and the fields that follow it on the
+    # same line), the additional information and the fiscal ids (NCM and
+    # cClassTrib) are printed in this order in the description column.
     code: str
     description: str
+    additional_info: str
+    fiscal_ids: str
     cst_cfop: list[LabeledValue]
     qty_unit: str
     unit_price: str

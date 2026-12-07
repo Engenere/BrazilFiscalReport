@@ -68,6 +68,15 @@ crt_description = {
     "4": "4 - SIMPLES NACIONAL - MEI",
 }
 
+# tpRegimeIBSCBS (NT 2026.005, C21a). No NT gives the text to print: these
+# shorten the descriptions of the tag to fit the box, like the CRT ones.
+tp_regime_ibs_cbs_description = {
+    "1": "1 - SIMPLES NACIONAL COM REGIME REGULAR",
+    "2": "2 - SIMPLES PENDENTE (CRT 1), SEM REGIME REGULAR",
+    "3": "3 - SIMPLES PENDENTE (CRT 2), SEM REGIME REGULAR",
+    "4": "4 - SIMPLES PENDENTE, COM REGIME REGULAR",
+}
+
 RECEIPT_DEFAULT = "default"
 RECEIPT_COLLECTION = "collection"
 RECEIPT_DELIVERY = "delivery"
@@ -179,6 +188,7 @@ class DanfeNt2026010(xFPDF):
         self.inf_adic = root.find(f"{URL}infAdic")
         self.issqn_tot = root.find(f"{URL}ISSQNtot")
         self.crt = extract_text(self.emit, "CRT")
+        self.tp_regime_ibs_cbs = extract_text(self.emit, "tpRegimeIBSCBS")
         qr_code = (extract_text(root, "qrCode") or "").strip()
         self.qr_code_image = None
         if qr_code:
@@ -1155,17 +1165,25 @@ class DanfeNt2026010(xFPDF):
             pdf=self,
         )
         b_emit.add_field(f_emit_crt)
-        # Reserved by NT 2026.010 (item 4.2): stays blank until a future NT
-        # defines the XML tag that carries this information.
         b_emit.add_field(
             DanfeBasicField(
                 w=b_emit.w - f_emit_crt.w,
                 description="TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS",
-                content="",
+                content=self._get_regime_ibs_cbs_text(),
                 pdf=self,
             )
         )
         b_emit.render()
+
+    def _get_regime_ibs_cbs_text(self):
+        """
+        NT 2026.010 (item 4.2) reserved this box for a tag "to be published
+        in a future NT"; NT 2026.005 then created tpRegimeIBSCBS, which most
+        issuers do not inform: without it the box stays blank.
+        """
+        return tp_regime_ibs_cbs_description.get(
+            self.tp_regime_ibs_cbs, self.tp_regime_ibs_cbs
+        )
 
     def _draw_recipient_sender(self):
         # get content data

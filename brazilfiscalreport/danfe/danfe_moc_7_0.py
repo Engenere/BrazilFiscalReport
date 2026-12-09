@@ -6,6 +6,8 @@
 # removed (see danfe.py) it only takes fixes and the options shared with the
 # NT 2026.010 layout.
 
+from __future__ import annotations
+
 import re
 import xml.etree.ElementTree as ET
 from typing import NamedTuple

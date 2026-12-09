@@ -28,6 +28,8 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -35,9 +37,11 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules"
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.8"
 dependencies = [
-    "fpdf2>=2.8.6",
+    # pin: fpdf2>=2.8.5 exige Python>=3.10 (hack/py38-support mantém o piso em 3.8
+    # para o Odoo 14; ver commit 19014c3 para o motivo do piso original em 2.8.6).
+    "fpdf2>=2.8.1,<2.8.5",
     "phonenumbers",
     "python-barcode",
     "qrcode",
@@ -81,7 +85,7 @@ bfrep = "brazilfiscalreport.__main__:cli"
 version = {attr = "brazilfiscalreport.__version__"}
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py38"
 
 [tool.ruff.lint]
 select = [

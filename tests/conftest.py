@@ -81,7 +81,7 @@ def assert_pdf_equal(
     else:
         expected_pdf_path = tmp_path / "expected.pdf"
         with expected_pdf_path.open("wb") as pdf_file:
-            if isinstance(expected, bytes | bytearray):
+            if isinstance(expected, (bytes, bytearray)):
                 pdf_file.write(expected)
             else:
                 expected.set_creation_date(EPOCH)
@@ -217,4 +217,8 @@ def logo_path():
 
 
 def get_pdf_output_path(doc_type, test_identifier):
-    return HERE / f"generated/{doc_type}/{test_identifier}.pdf"
+    # Permite apontar para um conjunto de goldens diferente (ex.: o job de
+    # Python 3.8 do CI usa fpdf2/Pillow/qrcode mais antigos, que produzem
+    # bytes de PDF diferentes dos goldens gerados com as versões atuais).
+    golden_dir = os.environ.get("BFR_GOLDEN_DIR", "generated")
+    return HERE / f"{golden_dir}/{doc_type}/{test_identifier}.pdf"

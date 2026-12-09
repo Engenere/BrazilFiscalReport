@@ -23,6 +23,7 @@ from ..utils import (
     get_date_utc,
     get_tag_text,
     merge_if_different,
+    zip_strict,
 )
 from ..xfpdf import xFPDF
 from .config import DanfeConfig, InvoiceDisplay, ReceiptPosition
@@ -804,7 +805,7 @@ class DanfeNt2026010(xFPDF):
                 tax_width(*product.tax_rates),
                 tax_width(*product.tax_values),
             )
-            widths = [max(pair) for pair in zip(widths, contents, strict=True)]
+            widths = [max(pair) for pair in zip_strict(widths, contents)]
         slack = PRODUCT_COLUMN_SLACK * self.default_font_factor
         return [w + 2 * PRODUCT_CELL_PADDING + slack for w in widths]
 
@@ -1784,14 +1785,14 @@ class DanfeNt2026010(xFPDF):
         line_h = PRODUCT_HEADER_LINE_HEIGHT
         titles_lines = [
             self._split_text_lines(title, w - 2 * PRODUCT_CELL_PADDING)
-            for title, w in zip(titles, col_widths, strict=True)
+            for title, w in zip_strict(titles, col_widths)
         ]
         height = (
             max(len(lines) for lines in titles_lines) * line_h
             + 2 * PRODUCT_CELL_PADDING
         )
         x, y = self.get_x(), self.get_y()
-        for w, lines in zip(col_widths, titles_lines, strict=True):
+        for w, lines in zip_strict(col_widths, titles_lines):
             self.rect(x=x, y=y, w=w, h=height)
             # vertically centered
             y_text = y + (height - len(lines) * line_h) / 2
@@ -1848,7 +1849,7 @@ class DanfeNt2026010(xFPDF):
         height += 2 * PRODUCT_CELL_PADDING
 
         x, y = self.get_x(), self.get_y()
-        for w, lines in zip(col_widths, cells, strict=True):
+        for w, lines in zip_strict(col_widths, cells):
             self.rect(x=x, y=y, w=w, h=height)
             x_inner = x + PRODUCT_CELL_PADDING
             separators = set()

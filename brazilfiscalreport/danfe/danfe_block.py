@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from fpdf import FPDF
 
 from .danfe_basic_field import DanfeBasicField

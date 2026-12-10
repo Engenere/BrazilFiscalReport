@@ -80,6 +80,23 @@ PAIRED_COLUMNS_GAP = " " * 3
 # Non-breaking space: no line break there when the text is wrapped.
 NBSP = "\u00a0"
 
+# Subgroups of the single-phase IBS/CBS of the item (gIBSCBSMono): the group,
+# what follows the tax in its label and the suffix of its tags. The regular
+# one takes the labels of the reference layout, whose columns it fills.
+MONO_SUBGROUPS = (
+    ("gMonoPadrao", "", ""),
+    ("gMonoReten", " RETEN", "Reten"),
+    ("gMonoRet", " RETIDO", "Ret"),
+)
+
+
+class ItemTax(NamedTuple):
+    """Rate and value of a tax of the item, already formatted."""
+
+    label: str
+    rate: str
+    value: str
+
 
 class TextSegment(NamedTuple):
     """Text of a cell of the product table; `x` is relative to the cell."""
@@ -103,7 +120,7 @@ def unbreakable(text: str) -> str:
 def format_optional_number(node: Element, tag: str, precision: int = 2) -> str:
     """
     Format the value of `tag`, leaving the field blank when the tag is absent
-    from the XML (NT 2026.010, item 4.4: information that does not exist in the
+    from the XML (NT 2026.010, item 4.6: information that does not exist in the
     XML must not be printed, not even as zero).
     """
     text = extract_text(node, tag)
@@ -412,9 +429,16 @@ class DanfeNt2026010(xFPDF):
             text = f"CANHOTO DE ENTREGA - {text}"
         return text, date_label, sign_label
 
+    def _get_note_total(self):
+        """
+        VALOR TOTAL DA NOTA: vNFTot, which includes IBS, CBS and IS, when it
+        is informed (NT 2026.010, item 4.11); otherwise vNF.
+        """
+        return extract_text(self.totais, "vNFTot") or extract_text(self.icms_tot, "vNF")
+
     def _get_receipt_text(self):
         dt, hr = get_date_utc(extract_text(self.ide, "dhEmi"))
-        total_nf = format_number(extract_text(self.totais, "vNF"), precision=2)
+        total_nf = format_number(self._get_note_total(), precision=2)
         end = (
             f"{extract_text(self.dest,'xNome')} - "
             f"{extract_text(self.dest,'xLgr')}, "
@@ -556,7 +580,8 @@ class DanfeNt2026010(xFPDF):
 
     def _get_product_taxes(self, det):
         """
-        Return the item's tax bases, rates and values (NT 2026.010, item 4.3).
+        Return the item's tax bases, rates and values (NT 2026.010, items 4.3
+        to 4.5).
 
         Only the taxes whose group is present in the item are listed, so a
         NF-e without IBS/CBS/IS keeps a compact row. Rates and values are
@@ -565,13 +590,16 @@ class DanfeNt2026010(xFPDF):
         """
         icms = det.find(f"{URL}ICMS")
         ipi = det.find(f"{URL}IPITrib")
-        imp_seletivo = det.find(f"{URL}IS")
         ibscbs = det.find(f"{URL}gIBSCBS")
         ibs_uf = ibs_mun = cbs = None
         if ibscbs is not None:
             ibs_uf = ibscbs.find(f"{URL}gIBSUF")
             ibs_mun = ibscbs.find(f"{URL}gIBSMun")
             cbs = ibscbs.find(f"{URL}gCBS")
+        mono_bases, mono_ibs, mono_cbs = self._get_single_phase_taxes(
+            det.find(f"{URL}gIBSCBSMono")
+        )
+        is_bases, is_taxes = self._get_selective_tax(det.find(f"{URL}IS"))
 
         bases = []
         if icms is not None:
@@ -580,45 +608,166 @@ class DanfeNt2026010(xFPDF):
             bases.append(
                 LabeledValue("IBS / CBS", format_optional_number(ibscbs, "vBC"))
             )
-        if imp_seletivo is not None:
-            bases.append(
-                LabeledValue("IS", format_optional_number(imp_seletivo, "vBCIS"))
-            )
+        bases += mono_bases
+        bases += is_bases
         if ipi is not None:
             bases.append(LabeledValue("IPI", format_optional_number(ipi, "vBC")))
         # e.g. ICMS 40 (exempt) or 02 (single-phase, taxed by quantity) have
         # no base, rate or value to print.
         bases = [base for base in bases if base.value]
 
+        def item_tax(label, group, rate, value_tag):
+            return ItemTax(
+                label, format_rate(rate), format_optional_number(group, value_tag)
+            )
+
         left, right = [], []
         if icms is not None:
-            left.append(("ICMS", icms, extract_text(icms, "pICMS"), "vICMS"))
+            left.append(item_tax("ICMS", icms, extract_text(icms, "pICMS"), "vICMS"))
         if ibscbs is not None:
             left.append(
-                ("IBS UF", ibs_uf, self._ibscbs_rate(ibs_uf, "pIBSUF"), "vIBSUF")
+                item_tax(
+                    "IBS UF", ibs_uf, self._ibscbs_rate(ibs_uf, "pIBSUF"), "vIBSUF"
+                )
             )
             left.append(
-                ("IBS MUN", ibs_mun, self._ibscbs_rate(ibs_mun, "pIBSMun"), "vIBSMun")
+                item_tax(
+                    "IBS MUN", ibs_mun, self._ibscbs_rate(ibs_mun, "pIBSMun"), "vIBSMun"
+                )
             )
-            right.append(("CBS", cbs, self._ibscbs_rate(cbs, "pCBS"), "vCBS"))
+            right.append(item_tax("CBS", cbs, self._ibscbs_rate(cbs, "pCBS"), "vCBS"))
+        left += mono_ibs
+        right += mono_cbs
         if ipi is not None:
-            right.append(("IPI", ipi, extract_text(ipi, "pIPI"), "vIPI"))
-        if imp_seletivo is not None:
-            right.append(("IS", imp_seletivo, extract_text(imp_seletivo, "pIS"), "vIS"))
+            right.append(item_tax("IPI", ipi, extract_text(ipi, "pIPI"), "vIPI"))
+        right += is_taxes
 
-        def columns(taxes):
-            rates, values = [], []
-            for label, group, rate, value_tag in taxes:
-                rate = format_rate(rate)
-                value = format_optional_number(group, value_tag)
-                if rate or value:
-                    rates.append(LabeledValue(label, rate))
-                    values.append(LabeledValue(label, value))
-            return rates, values
+        left = [item for item in left if item.rate or item.value]
+        right = [item for item in right if item.rate or item.value]
 
-        left_rates, left_values = columns(left)
-        right_rates, right_values = columns(right)
-        return bases, (left_rates, right_rates), (left_values, right_values)
+        def column(field):
+            # A tax with nothing to print in the column leaves its line
+            # blank, so that rates and values keep the same lines.
+            sides = [], []
+            for side, taxes in zip(sides, (left, right), strict=True):
+                for item in taxes:
+                    text = getattr(item, field)
+                    side.append(LabeledValue(item.label if text else "", text))
+            if not any(line.value for side in sides for line in side):
+                return [], []
+            return sides
+
+        return bases, column("rate"), column("value")
+
+    def _get_single_phase_taxes(self, mono):
+        """
+        Bases and taxes of the single-phase IBS and CBS of the item, from the
+        fields of gIBSCBSMono informed in the XML (NT 2026.010, item 4.4).
+
+        Ad rem: the base is a quantity and the rate an amount per unit,
+        printed without "%". Ad valorem: the base is an amount and the rate a
+        percentage, and the IBS is split in UF and Município.
+        """
+        bases, taxes = [], {"IBS": [], "CBS": []}
+        if mono is None:
+            return bases, taxes["IBS"], taxes["CBS"]
+
+        containers = {}
+        for name in taxes:
+            container = mono.find(f"{URL}g{name}MonoAdRem")
+            if container is None:
+                container = mono.find(f"{URL}g{name}MonoAdValorem")
+            containers[name] = container
+        if all(container is None for container in containers.values()):
+            # Until PL_010e the subgroups came right under gIBSCBSMono, each
+            # one with the fields of both taxes.
+            containers = dict.fromkeys(containers, mono)
+
+        for group_tag, label, suffix in MONO_SUBGROUPS:
+            group_bases = {}
+            for name, container in containers.items():
+                group = None
+                if container is not None:
+                    group = container.find(f"{URL}{group_tag}")
+                if group is None:
+                    continue
+                group_bases[name] = format_optional_number(
+                    group, f"qBCMono{suffix}", self.quantity_precision
+                ) or format_optional_number(group, f"vBCMono{suffix}")
+                taxes[name] += self._single_phase_lines(group, name, label, suffix)
+            # one line when IBS and CBS have the same base, as "IBS / CBS"
+            ibs_base, cbs_base = group_bases.get("IBS", ""), group_bases.get("CBS", "")
+            if ibs_base == cbs_base:
+                bases.append(LabeledValue(f"IBS / CBS{label}", ibs_base))
+            else:
+                bases.append(LabeledValue(f"IBS{label}", ibs_base))
+                bases.append(LabeledValue(f"CBS{label}", cbs_base))
+        return bases, taxes["IBS"], taxes["CBS"]
+
+    @staticmethod
+    def _single_phase_lines(group, name, label, suffix):
+        """Label, rate and value of the tax `name` in a subgroup of gIBSCBSMono."""
+        value = format_optional_number(group, f"v{name}Mono{suffix}")
+        ad_rem = extract_text(group, f"adRem{name}{suffix}")
+        if ad_rem:
+            return [ItemTax(f"{name}{label}", format_rate(ad_rem, suffix=""), value)]
+        if extract_text(group, "pAliqMonoUF") or extract_text(group, "pAliqMonoMun"):
+            # ad valorem IBS of gMonoPadrao
+            return [
+                ItemTax(
+                    f"IBS UF{label}",
+                    format_rate(extract_text(group, "pAliqMonoUF")),
+                    format_optional_number(group, "vIBSMonoUF"),
+                ),
+                ItemTax(
+                    f"IBS MUN{label}",
+                    format_rate(extract_text(group, "pAliqMonoMun")),
+                    format_optional_number(group, "vIBSMonoMun"),
+                ),
+            ]
+        # pAliqMonoCBS in gMonoPadrao, pAliqMonoReten in gMonoReten
+        rate = extract_text(group, f"pAliqMono{suffix or name}")
+        return [ItemTax(f"{name}{label}", format_rate(rate), value)]
+
+    def _get_selective_tax(self, imp_seletivo):
+        """
+        Bases and taxes of the Imposto Seletivo of the item (NT 2026.010,
+        item 4.5).
+
+        The specific rate (ad rem) is an amount per taxable unit: it is
+        printed with that unit, apart from the percentage rate, and its base
+        is the taxable quantity. vIS is the total of both.
+        """
+        if imp_seletivo is None:
+            return [], []
+        value = format_optional_number(imp_seletivo, "vIS")
+        # adRemIS since PL_010e, pISEspec before it
+        specific = extract_text(imp_seletivo, "adRemIS") or extract_text(
+            imp_seletivo, "pISEspec"
+        )
+        bases, taxes = [], []
+        # vBCIS and pIS are mandatory in the XML: both zero beside a specific
+        # rate mean that the item has no ad valorem taxation to show.
+        if not specific or has_nonzero_value(imp_seletivo, ("vBCIS", "pIS")):
+            bases.append(
+                LabeledValue("IS", format_optional_number(imp_seletivo, "vBCIS"))
+            )
+            rate = format_rate(extract_text(imp_seletivo, "pIS"))
+            taxes.append(ItemTax("IS", rate, value))
+            # vIS is printed once
+            value = ""
+        if specific:
+            unit = extract_text(imp_seletivo, "uTrib")
+            quantity = format_optional_number(
+                imp_seletivo, "qTrib", self.quantity_precision
+            )
+            if quantity:
+                bases.append(LabeledValue("IS", f"{quantity} {unit}".strip()))
+            rate = format_rate(specific, suffix="")
+            if unit:
+                rate += f"/{unit}"
+            taxes.append(ItemTax("IS", rate, value))
+        return bases, taxes
 
     @staticmethod
     def _ibscbs_rate(group, rate_tag):
@@ -1567,7 +1716,10 @@ class DanfeNt2026010(xFPDF):
         if self.display_pis_cofins:
             line2.append(("VALOR DO PIS", total("vPIS")))
             line2.append(("VALOR DA COFINS", total("vCOFINS")))
-        line2.append(("VALOR TOTAL DA NOTA", total("vNF")))
+        note_total = self._get_note_total()
+        line2.append(
+            ("VALOR TOTAL DA NOTA", format_number(note_total, 2) if note_total else "")
+        )
         return [
             [
                 ("VALOR TOTAL DOS PRODUTOS", total("vProd")),
@@ -1592,7 +1744,7 @@ class DanfeNt2026010(xFPDF):
                 ("VALOR DO IPI", total("vIPI")),
             ]
         ]
-        # Optional lines (NT 2026.010, item 4.4): printed only when the NF-e
+        # Optional lines (NT 2026.010, item 4.6): printed only when the NF-e
         # carries a non-zero value for at least one of their fields.
         fcp_line = [
             ("VALOR DO FCP", "vFCP"),
@@ -1697,7 +1849,7 @@ class DanfeNt2026010(xFPDF):
         ]
 
         # The carrier and volume details are printed only when the NF-e has
-        # them (NT 2026.010, item 4.4); the freight mode is always printed.
+        # them (NT 2026.010, item 4.6); the freight mode is always printed.
         # One line per vol group, as ACBr does: the first one with the labels
         # and the next ones with the values only. Beyond MAX_VOLUME_LINES the
         # volumes go to the additional data.
@@ -2083,7 +2235,7 @@ class DanfeNt2026010(xFPDF):
         return add_data_lines, max_add_data_lines
 
     def _draw_qr_code_block(self, x, y, h):
-        """QR Code of infNFeSupl/qrCode (NT 2026.010, items 4.4 and 4.5)."""
+        """QR Code of infNFeSupl/qrCode (NT 2026.010, items 4.6 and 4.7)."""
         w = QR_CODE_BLOCK_WIDTH
         self.set_font(self.default_font, "B", 6)
         self.set_xy(x=x, y=y)

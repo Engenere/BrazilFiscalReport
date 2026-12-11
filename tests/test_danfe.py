@@ -26,7 +26,10 @@ from brazilfiscalreport.danfe import (
 from brazilfiscalreport.danfe.danfe import resolve_layout
 from brazilfiscalreport.danfe.danfe_conf import PRODUCT_DESCRIPTION_MIN_WIDTH
 from brazilfiscalreport.danfe.danfe_moc_7_0 import DanfeMoc70
-from brazilfiscalreport.danfe.danfe_nt_2026_010 import DanfeNt2026010
+from brazilfiscalreport.danfe.danfe_nt_2026_010 import (
+    DanfeNt2026010,
+    tp_regime_ibs_cbs_description,
+)
 from brazilfiscalreport.danfe.models import LabeledValue
 from tests.conftest import assert_pdf_equal, get_pdf_output_path
 
@@ -306,6 +309,61 @@ def test_danfe_rtc_landscape(tmp_path, load_xml):
     danfe = Danfe(xml=xml)
     pdf_path = get_pdf_output_path("danfe", "danfe_rtc_landscape")
     assert_pdf_equal(danfe, pdf_path, tmp_path)
+
+
+def test_danfe_rtc_regime_ibs_cbs(tmp_path, load_xml):
+    """
+    tpRegimeIBSCBS (NT 2026.005) fills the box that NT 2026.010 reserved in
+    the header.
+    """
+    xml = load_xml("danfe/nfe_rtc.xml").replace(
+        "<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>2</tpRegimeIBSCBS>"
+    )
+    danfe = Danfe(xml=xml)
+    pdf_path = get_pdf_output_path("danfe", "danfe_rtc_regime_ibs_cbs")
+    assert_pdf_equal(danfe, pdf_path, tmp_path)
+
+
+@pytest.mark.parametrize(
+    "emit_tags, text",
+    [
+        (
+            "<CRT>1</CRT><tpRegimeIBSCBS>1</tpRegimeIBSCBS>",
+            "1 - SIMPLES NACIONAL COM REGIME REGULAR",
+        ),
+        (
+            "<CRT>3</CRT><tpRegimeIBSCBS>2</tpRegimeIBSCBS>",
+            "2 - SIMPLES PENDENTE (CRT 1), SEM REGIME REGULAR",
+        ),
+        (
+            "<CRT>3</CRT><tpRegimeIBSCBS>3</tpRegimeIBSCBS>",
+            "3 - SIMPLES PENDENTE (CRT 2), SEM REGIME REGULAR",
+        ),
+        (
+            "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>",
+            "4 - SIMPLES PENDENTE, COM REGIME REGULAR",
+        ),
+        # a value that the library does not know is printed as it comes
+        ("<CRT>3</CRT><tpRegimeIBSCBS>9</tpRegimeIBSCBS>", "9"),
+        # the tag is optional: without it the box stays blank
+        ("<CRT>3</CRT>", ""),
+    ],
+)
+def test_danfe_regime_ibs_cbs_text(load_xml, emit_tags, text):
+    xml = load_xml("danfe/nfe_rtc.xml").replace("<CRT>3</CRT>", emit_tags)
+    assert Danfe(xml=xml)._get_regime_ibs_cbs_text() == text
+
+
+def test_danfe_regime_ibs_cbs_text_fits_the_box(load_danfe):
+    """
+    A text that wraps is printed over the border of the box, so the texts
+    have to fit in one line even with the big font in portrait.
+    """
+    danfe = load_danfe("nfe_rtc.xml", config=DanfeConfig(font_size=FontSize.BIG))
+    danfe.set_font(danfe.default_font, "", danfe.get_font_size("FONT_SIZE_CONT", True))
+    box_width = danfe.epw / 2 - 2 * danfe.c_margin
+    for text in tp_regime_ibs_cbs_description.values():
+        assert danfe.get_string_width(text) <= box_width, text
 
 
 @pytest.mark.parametrize(

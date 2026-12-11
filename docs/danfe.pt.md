@@ -347,7 +347,11 @@ danfe.output('output_danfe.pdf')
 
 ## Notas sobre o leiaute da NT 2026.010
 
-- O cabeçalho exibe o **Código do Regime Tributário** (`CRT`) e reserva o campo **Tipo de Regime de Apuração do IBS e da CBS**, que fica em branco até uma NT futura definir a tag do XML (NT 2026.010, item 4.2).
+- O cabeçalho exibe o **Código do Regime Tributário** (`CRT`) e o **Tipo de Regime de Apuração do IBS e da CBS**. A NT 2026.010 (item 4.2) reservou esse campo para uma tag "a ser publicada em NT futura", e a NT 2026.005 criou a `tpRegimeIBSCBS` no grupo do emitente: quando o XML a informa, o campo exibe o código e uma descrição; sem ela, o que vale para a maioria dos emitentes, fica em branco. Nenhuma NT define o texto a imprimir, então as descrições resumem as da NT 2026.005 para caber no campo:
+    - `1 - SIMPLES NACIONAL COM REGIME REGULAR`
+    - `2 - SIMPLES PENDENTE (CRT 1), SEM REGIME REGULAR`
+    - `3 - SIMPLES PENDENTE (CRT 2), SEM REGIME REGULAR`
+    - `4 - SIMPLES PENDENTE, COM REGIME REGULAR`
 - Os totais são divididos em **Total dos Produtos e Total da Nota**, **Total do ICMS / IPI** e **Total do IBS / CBS / IS** (item 4.1). As linhas de FCP/DIFAL e de ICMS monofásico só são impressas quando algum dos seus valores é diferente de zero, e a linha de IBS/CBS monofásicos só quando o grupo `gMono` é informado (item 4.4).
 - O bloco **Cálculo do ISSQN** vem antes do bloco do transportador e só é impresso quando `ISSQNtot` é informado; as linhas de endereço do transportador e de volumes só são impressas quando a NF-e as possui.
 - Quando a NF-e tem vários grupos `vol`, o quadro do transportador imprime uma linha de volumes por grupo, nos dois leiautes, como o ACBr faz: a primeira com os rótulos e as seguintes só com os valores, até 5 linhas. Os demais volumes são listados nas informações complementares.

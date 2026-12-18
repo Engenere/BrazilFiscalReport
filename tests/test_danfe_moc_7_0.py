@@ -11,6 +11,7 @@ import pytest
 from brazilfiscalreport.danfe import (
     Danfe,
     DanfeConfig,
+    DanfeLayout,
     DecimalConfig,
     FontSize,
     FontType,
@@ -87,14 +88,43 @@ def test_danfe_add_info_below_prod(tmp_path, load_danfe, default_danfe_config):
     """
     Tests the creation of a DANFE where the additional information exceeds the standard
     limit and the continuation is placed below the product table.
-    This checks the layout adjustments needed when additional data overflows its usual
-    space in the document.
     """
     danfe = load_danfe(
         "nfe_additional_info_continuation_in_product_table.xml",
         config=default_danfe_config,
     )
     pdf_path = get_pdf_output_path("danfe_moc_7_0", "danfe_add_info_below_prod")
+    assert_pdf_equal(danfe, pdf_path, tmp_path)
+
+
+def test_danfe_add_info_below_prod_multipage(tmp_path, load_danfe):
+    """
+    When products span multiple pages and infCpl overflows the first page's
+    additional data box, the continuation must use the free space below the
+    product table on the last product page instead of creating an extra page.
+    """
+    config = DanfeConfig(
+        decimal_config=DecimalConfig(
+            price_precision=3,
+            quantity_precision=2,
+        ),
+        product_description_config=ProductDescriptionConfig(
+            display_branch=True,
+            display_anp=True,
+            display_anvisa=True,
+        ),
+        font_size=FontSize.SMALL,
+        infcpl_semicolon_newline=True,
+        layout=DanfeLayout.MOC_7_0,
+    )
+    with pytest.warns(DeprecationWarning, match="MOC 7.0"):
+        danfe = load_danfe(
+            "nfe_additional_info_continuation_multipage_products.xml", config=config
+        )
+    assert danfe.page_no() == 2
+    pdf_path = get_pdf_output_path(
+        "danfe_moc_7_0", "danfe_add_info_below_prod_multipage"
+    )
     assert_pdf_equal(danfe, pdf_path, tmp_path)
 
 

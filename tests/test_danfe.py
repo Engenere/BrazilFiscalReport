@@ -111,6 +111,33 @@ def test_danfe_add_info_below_prod(tmp_path, load_danfe, default_danfe_config):
     assert_pdf_equal(danfe, pdf_path, tmp_path)
 
 
+def test_danfe_add_info_below_prod_multipage(tmp_path, load_danfe):
+    """
+    When products span multiple pages and infCpl overflows the first page's
+    additional data box, the continuation must use the free space below the
+    product table on the last product page instead of creating an extra page.
+    """
+    config = DanfeConfig(
+        decimal_config=DecimalConfig(
+            price_precision=3,
+            quantity_precision=2,
+        ),
+        product_description_config=ProductDescriptionConfig(
+            display_branch=True,
+            display_anp=True,
+            display_anvisa=True,
+        ),
+        font_size=FontSize.SMALL,
+        infcpl_semicolon_newline=True,
+    )
+    danfe = load_danfe(
+        "nfe_additional_info_continuation_multipage_products.xml", config=config
+    )
+    assert danfe.page_no() == 2
+    pdf_path = get_pdf_output_path("danfe", "danfe_add_info_below_prod_multipage")
+    assert_pdf_equal(danfe, pdf_path, tmp_path)
+
+
 def test_danfe_add_info_next_page(tmp_path, load_danfe, default_danfe_config):
     """
     Tests the creation of a DANFE where additional information exceeds the available

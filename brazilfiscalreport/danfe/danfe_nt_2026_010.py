@@ -287,15 +287,18 @@ class DanfeNt2026010(xFPDF):
             height_product_table=available_height_product_table,
         )
 
-        p_addit_data, addit_data_next_pages = self._split_additional_data_in_products(
-            available_height_product_table,
-            products_for_current_page,
-            addit_data_next_pages,
-        )
-
         # If there is a continuation of additional data and there is space left
         # below the products, write the continuation on the same page.
-        # if addit_data_next_pages and not products_for_next_pages:
+        if not products_for_next_pages:
+            p_addit_data, addit_data_next_pages = (
+                self._split_additional_data_in_products(
+                    available_height_product_table,
+                    products_for_current_page,
+                    addit_data_next_pages,
+                )
+            )
+        else:
+            p_addit_data = None
 
         # draw real pdf (first page)
         self._draw_void_watermark()
@@ -331,13 +334,17 @@ class DanfeNt2026010(xFPDF):
                 )
             )
             # check if have space below products to print additional data
-            p_addit_data, addit_data_next_pages = (
-                self._split_additional_data_in_products(
-                    available_height_product_table,
-                    products_for_current_page,
-                    addit_data_next_pages,
+            if not products_for_next_pages:
+                p_addit_data, addit_data_next_pages = (
+                    self._split_additional_data_in_products(
+                        height_product_table,
+                        products_for_current_page,
+                        addit_data_next_pages,
+                    )
                 )
-            )
+            else:
+                p_addit_data = None
+
             self._draw_products(
                 height_product_table, products_for_current_page, p_addit_data
             )
@@ -1873,13 +1880,17 @@ class DanfeNt2026010(xFPDF):
         return height
 
     def _split_text_lines(self, text, width):
-        return self.multi_cell(
-            w=width,
-            h=1,
-            text=text,
-            dry_run=True,
-            output=MethodReturnValue.LINES,
-        )
+        x, y = self.get_x(), self.get_y()
+        try:
+            return self.multi_cell(
+                w=width,
+                h=1,
+                text=text,
+                dry_run=True,
+                output=MethodReturnValue.LINES,
+            )
+        finally:
+            self.set_xy(x, y)
 
     def _text_width(self, text):
         return max(self.get_string_width(line) for line in text.split("\n"))

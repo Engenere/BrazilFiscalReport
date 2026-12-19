@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import xml.etree.ElementTree as ET
 from xml.etree.ElementTree import Element
 
@@ -418,10 +420,9 @@ class Danfce(xFPDF):
         width = self.get_string_width(text)
         x = (self.w - width) / 2
         y = self.h / 2
-        with (
-            self.local_context(fill_opacity=0.35, text_color=(128, 128, 128)),
-            self.rotation(55, x + width / 2, y),
-        ):
+        with self.local_context(
+            fill_opacity=0.35, text_color=(128, 128, 128)
+        ), self.rotation(55, x + width / 2, y):
             self.text(x, y, text)
 
     def _draw_header(self):

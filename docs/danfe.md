@@ -347,7 +347,11 @@ danfe.output('output_danfe.pdf')
 
 ## NT 2026.010 layout notes
 
-- The header shows the **Código do Regime Tributário** (`CRT`) and reserves the **Tipo de Regime de Apuração do IBS e da CBS** field, which stays blank until a future NT defines its XML tag (NT 2026.010, item 4.2).
+- The header shows the **Código do Regime Tributário** (`CRT`) and the **Tipo de Regime de Apuração do IBS e da CBS**. NT 2026.010 (item 4.2) reserved this field for a tag "to be published in a future NT", and NT 2026.005 created `tpRegimeIBSCBS` in the issuer group: when the XML has it, the field shows the code and a description; without it, which is the case for most issuers, it stays blank. No NT defines the text to print, so the descriptions shorten the ones of NT 2026.005 to fit the field:
+    - `1 - SIMPLES NACIONAL COM REGIME REGULAR`
+    - `2 - SIMPLES PENDENTE (CRT 1), SEM REGIME REGULAR`
+    - `3 - SIMPLES PENDENTE (CRT 2), SEM REGIME REGULAR`
+    - `4 - SIMPLES PENDENTE, COM REGIME REGULAR`
 - The totals are split in **Total dos Produtos e Total da Nota**, **Total do ICMS / IPI** and **Total do IBS / CBS / IS** (item 4.1). The FCP/DIFAL and single-phase ICMS lines are printed only when one of their values is not zero, and the single-phase IBS/CBS line only when the `gMono` group is informed (item 4.4).
 - The **Cálculo do ISSQN** block comes before the carrier block and is printed only when `ISSQNtot` is informed; the carrier address and volume lines are printed only when the NF-e has them.
 - When the NF-e has several `vol` groups, the carrier block prints one volume line per group, in both layouts, as ACBr does: the first line with the labels and the next ones with the values only, up to 5 lines. The remaining volumes are listed in the additional data (*Informações Complementares*).

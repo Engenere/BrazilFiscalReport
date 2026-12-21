@@ -60,6 +60,20 @@ def _format_amount(raw: str) -> str:
     return format_number(raw, precision=2) if raw else ""
 
 
+def _split_obs(text: str, limit: int) -> tuple:
+    """Divide `text` em (início, resto), com o início em até `limit` caracteres.
+
+    O corte cai no último espaço dentro do limite, para não partir uma palavra.
+    Sem espaço no limite (palavra maior que `limit`), o corte é feito em `limit`.
+    """
+    if len(text) <= limit:
+        return text, ""
+    head = text[: text.rfind(" ", 0, limit + 1) + 1].rstrip()
+    if not head:
+        return text[:limit], text[limit:]
+    return head, text[len(head) :].lstrip()
+
+
 def read_ibs_cbs(ibscbs: Element) -> dict:
     """Le o grupo imp/IBSCBS do CT-e, ja formatado para impressao.
 
@@ -1664,8 +1678,7 @@ class Dacte(xFPDF):
         initial_y = section_start_y - 15
 
         self.set_xy(x_margin, initial_y)
-        text_to_draw = combined_obs[:max_characters]
-        self.remaining_text = combined_obs[max_characters:]
+        text_to_draw, self.remaining_text = _split_obs(combined_obs, max_characters)
         self.text_exceeds_limit = len(combined_obs) > max_characters
 
         self.multi_cell(w=text_width, h=3, text=text_to_draw, align="L")

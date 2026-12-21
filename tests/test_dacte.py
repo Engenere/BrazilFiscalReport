@@ -55,6 +55,46 @@ def test_dacte_multi_pages(tmp_path, load_dacte):
     assert_pdf_equal(dacte, pdf_path, tmp_path)
 
 
+def test_dacte_obs_nao_parte_palavra_entre_paginas(load_dacte):
+    """O quadro OBSERVAÇÕES não corta uma palavra ao passar para a 2ª página.
+
+    O texto era partido em 350 caracteres fixos e saía "... exemplo 2 - S" em
+    uma página e "eguradora: ..." na outra. O corte passa a cair no último
+    espaço dentro do limite, sem perder nem repetir caractere.
+    """
+    dacte = load_dacte("dacte_test_multi_pages.xml")
+    obs = " ".join(dacte.obs_dacte_list)
+    resto = dacte.remaining_text
+    assert resto.startswith("Seguradora: 12345678901234")
+    assert obs.endswith(" " + resto)
+    inicio = obs[: -len(resto) - 1]
+    assert inicio.endswith("exemplo 2 -")
+    assert len(inicio) <= 350
+
+
+@pytest.mark.parametrize(
+    "texto, resto",
+    [
+        ("A" * 350, ""),
+        ("A" * 350 + " B", "B"),
+        ("A" * 349 + " BBBBB", "BBBBB"),
+        ("A" * 351 + " B", "A B"),
+        ("A" * 400, "A" * 50),
+    ],
+    ids=["cabe", "palavra_ate_o_limite", "espaco_antes", "espaco_depois", "sem_espaco"],
+)
+def test_dacte_obs_ponto_de_corte(load_xml, texto, resto):
+    """Corte no último espaço até 350 caracteres; sem espaço, corte em 350."""
+    xml = re.sub(
+        r"<compl>.*?</compl>",
+        f'<compl><ObsCont xCampo="1"><xTexto>{texto}</xTexto></ObsCont></compl>',
+        load_xml("dacte/dacte_test_multi_pages.xml"),
+        flags=re.S,
+    )
+    dacte = Dacte(xml=xml)
+    assert dacte.remaining_text == resto
+
+
 def test_dacte_default_logo(tmp_path, load_dacte, logo_path):
     dacte_config = DacteConfig(
         logo=logo_path,

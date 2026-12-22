@@ -1368,7 +1368,10 @@ class Damdfe(xFPDF):
 
         self.mun_descarregamento = extract_text(self.inf_doc, "xMunDescarga")
         self.cnpj_forn = extract_text(self.inf_modal, "CNPJForn")
-        self.cnpj_pag = extract_text(self.inf_modal, "CNPJPg")
+        # O responsável pode ser CNPJ ou CPF; lê do primeiro vale, o único impresso
+        self.cnpj_pag = extract_text(self.disp, "CNPJPg") or extract_text(
+            self.disp, "CPFPg"
+        )
         self.num_comra = extract_text(self.inf_modal, "nCompra")
         self.valor_pedagio = format_number(
             extract_text(self.inf_modal, "vValePed"), precision=2

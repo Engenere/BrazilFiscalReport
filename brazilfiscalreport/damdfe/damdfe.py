@@ -1066,7 +1066,7 @@ class Damdfe(xFPDF):
         )
 
         self.set_font(self.default_font, "", 6)
-        if self.tp_emis == "1":
+        if self.tp_emis != "2":
             self.set_xy(x=x_middle + 32, y=y_middle + 35)
             self.multi_cell(
                 w=100,

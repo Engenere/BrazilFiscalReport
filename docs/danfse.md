@@ -111,4 +111,4 @@ config = DanfseConfig(display_canhoto=True)
 - When the `IBSCBS/dest` group is absent and the taker is present, the document prints "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO" (Note 3).
 - When `tpAmb=2` (homologation), the header shows "NFS-e SEM VALIDADE JURÍDICA" in red, as required by §2.4.3.
 - Municipality names for the provider/taker/recipient/intermediary addresses are resolved from the IBGE municipality table bundled with the package (`municipios_ibge.csv`).
-- The "Totais Aproximados dos Tributos" (Lei nº 12.741/2012) are always printed inside "Informações Complementares" in the fixed format of Note 10.
+- The "Totais Aproximados dos Tributos" (Lei nº 12.741/2012) are always printed inside "Informações Complementares" in the fixed format of Note 10 (Note 12 since v1.03). When the XML has `pTotTribSN` (Simples Nacional), the line shows "Alíquota no Simples Nacional: x%".

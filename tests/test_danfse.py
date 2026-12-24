@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from brazilfiscalreport.danfse import (
@@ -135,3 +137,38 @@ def test_danfse_rtc_valid_xsd(tmp_path, load_danfse):
 
     pdf_path = get_pdf_output_path("danfse", "danfse_rtc_valid")
     assert_pdf_equal(danfse, pdf_path, tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("tot_trib", "expected"),
+    [
+        (
+            "<pTotTribSN>13.50</pTotTribSN>",
+            "Alíquota no Simples Nacional: 13,50%",
+        ),
+        (
+            "<indTotTrib>0</indTotTrib>",
+            "Federais: - ; Estaduais: - ; Municipais: -",
+        ),
+        (
+            "<pTotTrib><pTotTribFed>13.45</pTotTribFed>"
+            "<pTotTribEst>0.00</pTotTribEst>"
+            "<pTotTribMun>4.18</pTotTribMun></pTotTrib>",
+            "Federais: 13,45% ; Estaduais: 0,00% ; Municipais: 4,18%",
+        ),
+    ],
+)
+def test_danfse_approx_taxes(load_xml, tot_trib, expected):
+    """Cada opção de `totTrib` na linha da Lei 12.741 (NT 008 v1.03, nota 12)."""
+    xml, count = re.subn(
+        r"<totTrib>.*?</totTrib>",
+        f"<totTrib>{tot_trib}</totTrib>",
+        load_xml("danfse/nfse_rtc_valid.xml"),
+        flags=re.DOTALL,
+    )
+    assert count == 1
+
+    approx_taxes = Danfse(xml=xml).data["complementary_info"]["approx_taxes"]
+    assert approx_taxes == (
+        f"Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: {expected}"
+    )

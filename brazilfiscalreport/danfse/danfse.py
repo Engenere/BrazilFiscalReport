@@ -421,6 +421,7 @@ class Danfse(xFPDF):
         _fed_tax_pct = extract_text(dps, "pTotTribFed")
         _est_tax_pct = extract_text(dps, "pTotTribEst")
         _mun_tax_pct = extract_text(dps, "pTotTribMun")
+        _sn_tax_pct = extract_text(dps, "pTotTribSN")
         _vdesc_inc = extract_text(dps, "vDescIncond")
         _vdesc_cond = extract_text(dps, "vDescCond")
 
@@ -781,11 +782,17 @@ class Danfse(xFPDF):
                 return f"{format_number(pct, self.price_precision)}%"
             return "-"
 
+        if _sn_tax_pct:
+            # ME/EPP do Simples Nacional declara uma alíquota única.
+            totals = f"Alíquota no Simples Nacional: {tax_total(None, _sn_tax_pct)}"
+        else:
+            totals = (
+                f"Federais: {tax_total(_fed_tax, _fed_tax_pct)} ; "
+                f"Estaduais: {tax_total(_est_tax, _est_tax_pct)} ; "
+                f"Municipais: {tax_total(_mun_tax, _mun_tax_pct)}"
+            )
         approx_taxes = (
-            "Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: "
-            f"Federais: {tax_total(_fed_tax, _fed_tax_pct)} ; "
-            f"Estaduais: {tax_total(_est_tax, _est_tax_pct)} ; "
-            f"Municipais: {tax_total(_mun_tax, _mun_tax_pct)}"
+            f"Totais Aproximados dos Tributos cfe. Lei nº 12.741/2012: {totals}"
         )
         data["complementary_info"] = {
             "segments": segments,

@@ -5,4 +5,4 @@
 fpdf2==2.8.9
 phonenumbers==9.0.45
 python-barcode==0.16.1
-qrcode==8.2
+qrcode==8.3.1

@@ -1,6 +1,6 @@
 URL = ".//{http://www.portalfiscal.inf.br/mdfe}"
 
-TP_EMISSAO = {"1": "NORMAL", "2": "CONTINGÊNCIA"}
+TP_EMISSAO = {"1": "NORMAL", "2": "CONTINGÊNCIA", "3": "REG. ESP. NFF"}
 
 TP_EMITENTE = {
     "1": "PRESTADOR DE SERVIÇO DE TRANSPORTE",

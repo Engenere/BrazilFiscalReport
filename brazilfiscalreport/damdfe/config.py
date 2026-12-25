@@ -19,6 +19,7 @@ class ModalType(Enum):
 class EmissionType(Enum):
     NORMAL = "NORMAL"
     CONTINGENCIA = "CONTINGÊNCIA"
+    REGIME_ESPECIAL_NFF = "REG. ESP. NFF"
 
 
 @dataclass

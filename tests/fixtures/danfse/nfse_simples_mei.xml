@@ -3,6 +3,9 @@
   NFS-e fictícia de Microempreendedor Individual (MEI) no leiaute 1.02, com
   competência em 2026 e sem os grupos IBSCBS. O MEI não informa os tributos
   aproximados (indTotTrib) e a NFS-e não traz os valores do Simples Nacional.
+  O texto da administração tributária municipal (xOutInf) ocupa quase todos
+  os 2000 caracteres do campo: sozinho passa do limite das informações
+  complementares e sai abreviado.
 -->
 <NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
     <infNFSe Id="NFS35503082212345678000195000000000004226120000000427">
@@ -12,8 +15,8 @@
         <cLocIncid>3550308</cLocIncid>
         <xLocIncid>São Paulo</xLocIncid>
         <xTribNac>Lubrificação, limpeza, lustração, revisão, carga e recarga, conserto, restauração, blindagem, manutenção e conservação de máquinas, veículos, aparelhos, equipamentos, motores, elevadores ou de qualquer objeto</xTribNac>
-        <verAplic>SefinNacional_2.0.0</verAplic>
-        <ambGer>2</ambGer>
+        <verAplic>NotaMunicipal_3.2</verAplic>
+        <ambGer>1</ambGer>
         <tpEmis>1</tpEmis>
         <procEmi>1</procEmi>
         <cStat>100</cStat>
@@ -36,6 +39,7 @@
         <valores>
             <vLiq>350.00</vLiq>
         </valores>
+        <xOutInf>NFS-e emitida por Microempreendedor Individual optante pelo Sistema de Recolhimento em Valores Fixos Mensais dos Tributos abrangidos pelo Simples Nacional (SIMEI), nos termos da Lei Complementar nº 123, de 14 de dezembro de 2006. O Imposto sobre Serviços de Qualquer Natureza devido por esta operação está incluído no valor fixo mensal recolhido por meio do Documento de Arrecadação do Simples Nacional, não cabendo destaque nem retenção na fonte pelo tomador do serviço. Este documento não gera direito a crédito de tributos de competência municipal. A autenticidade da nota pode ser conferida no portal de serviços da Secretaria Municipal da Fazenda, mediante a informação do número da nota, do código de verificação e do CNPJ do prestador. O tomador pessoa física que informar o CPF participa do programa municipal de incentivo à emissão de documentos fiscais e poderá consultar o saldo de créditos e os bilhetes para os sorteios mensais na área restrita do portal, observados os prazos e as condições do regulamento vigente. Reclamações sobre a prestação do serviço devem ser dirigidas diretamente ao prestador ou aos órgãos de defesa do consumidor; denúncias de irregularidade fiscal, como a recusa de emissão de nota ou a divergência entre o valor cobrado e o valor declarado, podem ser registradas na ouvidoria da Secretaria Municipal da Fazenda. O cancelamento ou a substituição desta nota somente poderá ser solicitado pelo prestador dentro do prazo previsto na legislação municipal, contado da data de emissão, e depende de processo administrativo depois desse prazo. O contribuinte deve manter a documentação relativa a esta operação pelo prazo decadencial previsto no Código Tributário Nacional. As informações desta nota são de responsabilidade do emitente e estão sujeitas a verificação pela fiscalização tributária municipal, que poderá lançar de ofício eventual diferença de imposto apurada. Em caso de dúvida sobre o enquadramento da atividade, consulte o plantão fiscal.</xOutInf>
         <DPS versao="1.02">
             <infDPS Id="DPS355030821234567800019500001000000000000042">
                 <tpAmb>1</tpAmb>

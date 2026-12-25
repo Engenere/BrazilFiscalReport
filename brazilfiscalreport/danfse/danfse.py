@@ -88,27 +88,22 @@ INFO_VAR_LIMIT = 1997
 INFO_CONT_LABEL = "Inf. Cont.: "
 
 
-def contributor_info_limit(contributor: str, others: list) -> int:
-    """Caracteres de xInfComp que cabem depois dos demais campos."""
-    others_len = len(" | ".join(["", *others]))
-    room = INFO_VAR_LIMIT - len(INFO_CONT_LABEL) - others_len
-    return min(len(contributor), max(room, 100))
-
-
-def complementary_text(contributor, others, approx_taxes, cont_limit, var_limit):
+def complementary_text(contributor, others, approx_taxes, limit=INFO_VAR_LIMIT):
     """Texto do bloco de informações complementares.
 
+    O conteúdo variável fica em ``limit`` caracteres mais as reticências.
     O corte recai primeiro sobre as informações do contribuinte
     (xInfComp); os demais campos saem por completo e a linha dos Totais
     Aproximados dos Tributos é fixa (item 2.1.13 da NT 008/2026).
     """
     segments = list(others)
     if contributor:
-        segments.insert(0, INFO_CONT_LABEL + ellipsize(contributor, cont_limit))
+        room = limit - len(INFO_CONT_LABEL) - len(" | ".join(["", *others]))
+        segments.insert(0, INFO_CONT_LABEL + ellipsize(contributor, max(room, 100)))
     variable = " | ".join(segments)
     # Corte geral: só quando encurtar xInfComp não basta.
-    if len(variable) > var_limit + len("..."):
-        variable = ellipsize(variable, var_limit)
+    if len(variable) > limit + len("..."):
+        variable = ellipsize(variable, limit)
     return f"{variable} | {approx_taxes}" if variable else approx_taxes
 
 
@@ -1540,22 +1535,14 @@ class Danfse(xFPDF):
         self._hline(y)
 
     def _fit_complementary_text(self, max_lines):
-        """Texto das informações complementares que cabe em ``max_lines``.
-
-        O corte recai primeiro sobre as informações do contribuinte
-        (xInfComp): os demais campos saem por completo (item 2.1.13 da
-        NT 008/2026). O corte geral só entra quando isso não basta.
-        """
+        """Texto das informações complementares que cabe em ``max_lines``."""
         info = self.data["complementary_info"]
         contributor = info["contributor_info"]
         others = info["segments"][1:] if contributor else info["segments"]
-        cont_limit = contributor_info_limit(contributor, others)
-        var_limit = INFO_VAR_LIMIT
+        limit = INFO_VAR_LIMIT
         self.set_font(self.default_font, "", 7)
         while True:
-            text = complementary_text(
-                contributor, others, info["approx_taxes"], cont_limit, var_limit
-            )
+            text = complementary_text(contributor, others, info["approx_taxes"], limit)
             lines = self.multi_cell(
                 w=self.bw - 1.6,
                 h=2.6,
@@ -1564,14 +1551,9 @@ class Danfse(xFPDF):
                 dry_run=True,
                 output="LINES",
             )
-            if len(lines) <= max_lines:
+            if len(lines) <= max_lines or limit <= 100:
                 return text
-            if cont_limit > 100:
-                cont_limit = max(cont_limit - 200, 100)
-            elif var_limit > 100:
-                var_limit = max(var_limit - 200, 100)
-            else:
-                return text
+            limit = max(limit - 200, 100)
 
     def _draw_complementary_info(self):
         bottom = self.t_margin + self.eph

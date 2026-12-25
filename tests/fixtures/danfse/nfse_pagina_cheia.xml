@@ -225,10 +225,11 @@
                     <imovel>
                         <cMun>4314902</cMun>
                         <gUnidImob>
-                            <inscImobFisc>IPTU-112233</inscImobFisc>
+                            <inscImobFisc>IPTU-778899</inscImobFisc>
                             <cCIB>1A2B3C4D</cCIB>
                         </gUnidImob>
                         <gUnidImob>
+                            <inscImobFisc>IPTU-112233</inscImobFisc>
                             <end>
                                 <CEP>90230011</CEP>
                                 <xLgr>Rua Voluntários da Pátria</xLgr>

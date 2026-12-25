@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NFS-e fictícia de Microempreendedor Individual (MEI) no leiaute 1.02, com
+  competência em 2026 e sem os grupos IBSCBS. O MEI não informa os tributos
+  aproximados (indTotTrib) e a NFS-e não traz os valores do Simples Nacional.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+    <infNFSe Id="NFS35503082212345678000195000000000004226120000000427">
+        <xLocEmi>São Paulo</xLocEmi>
+        <xLocPrestacao>São Paulo</xLocPrestacao>
+        <nNFSe>42</nNFSe>
+        <cLocIncid>3550308</cLocIncid>
+        <xLocIncid>São Paulo</xLocIncid>
+        <xTribNac>Lubrificação, limpeza, lustração, revisão, carga e recarga, conserto, restauração, blindagem, manutenção e conservação de máquinas, veículos, aparelhos, equipamentos, motores, elevadores ou de qualquer objeto</xTribNac>
+        <verAplic>SefinNacional_2.0.0</verAplic>
+        <ambGer>2</ambGer>
+        <tpEmis>1</tpEmis>
+        <procEmi>1</procEmi>
+        <cStat>100</cStat>
+        <dhProc>2026-12-18T15:30:00-03:00</dhProc>
+        <nDFSe>42</nDFSe>
+        <emit>
+            <CNPJ>12345678000195</CNPJ>
+            <xNome>Oficina Exemplo MEI</xNome>
+            <enderNac>
+                <xLgr>Rua Vergueiro</xLgr>
+                <nro>2000</nro>
+                <xBairro>Vila Mariana</xBairro>
+                <cMun>3550308</cMun>
+                <UF>SP</UF>
+                <CEP>04102000</CEP>
+            </enderNac>
+            <fone>11955554444</fone>
+            <email>contato@oficinaexemplo.com.br</email>
+        </emit>
+        <valores>
+            <vLiq>350.00</vLiq>
+        </valores>
+        <DPS versao="1.02">
+            <infDPS Id="DPS355030821234567800019500001000000000000042">
+                <tpAmb>1</tpAmb>
+                <dhEmi>2026-12-18T15:00:00-03:00</dhEmi>
+                <verAplic>EmissorWeb_1.0</verAplic>
+                <serie>1</serie>
+                <nDPS>42</nDPS>
+                <dCompet>2026-12-18</dCompet>
+                <tpEmit>1</tpEmit>
+                <finNFSe>0</finNFSe>
+                <cLocEmi>3550308</cLocEmi>
+                <prest>
+                    <CNPJ>12345678000195</CNPJ>
+                    <fone>11955554444</fone>
+                    <email>contato@oficinaexemplo.com.br</email>
+                    <regTrib>
+                        <opSimpNac>2</opSimpNac>
+                        <regEspTrib>0</regEspTrib>
+                    </regTrib>
+                </prest>
+                <toma>
+                    <CPF>12345678909</CPF>
+                    <xNome>Cliente Exemplo da Silva</xNome>
+                    <end>
+                        <endNac>
+                            <cMun>3550308</cMun>
+                            <CEP>04101300</CEP>
+                        </endNac>
+                        <xLgr>Rua Domingos de Morais</xLgr>
+                        <nro>770</nro>
+                        <xCpl>Apto 12</xCpl>
+                        <xBairro>Vila Mariana</xBairro>
+                    </end>
+                    <email>cliente@exemplo.com.br</email>
+                </toma>
+                <indDest>0</indDest>
+                <serv>
+                    <locPrest>
+                        <cLocPrestacao>3550308</cLocPrestacao>
+                    </locPrest>
+                    <cServ>
+                        <cTribNac>140101</cTribNac>
+                        <xDescServ>Revisão e conserto de máquina de lavar, com troca da bomba de drenagem.</xDescServ>
+                    </cServ>
+                </serv>
+                <valores>
+                    <vServPrest>
+                        <vServ>350.00</vServ>
+                    </vServPrest>
+                    <trib>
+                        <tribMun>
+                            <tribISSQN>1</tribISSQN>
+                            <tpRetISSQN>1</tpRetISSQN>
+                        </tribMun>
+                        <totTrib>
+                            <indTotTrib>0</indTotTrib>
+                        </totTrib>
+                    </trib>
+                </valores>
+            </infDPS>
+        </DPS>
+    </infNFSe>
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:SignedInfo>
+            <ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+            <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+            <ds:Reference URI="#NFS35503082212345678000195000000000004226120000000427">
+                <ds:Transforms>
+                    <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+                    <ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+                </ds:Transforms>
+                <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+                <ds:DigestValue>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</ds:DigestValue>
+            </ds:Reference>
+        </ds:SignedInfo>
+        <ds:SignatureValue>AAAA</ds:SignatureValue>
+        <ds:KeyInfo>
+            <ds:X509Data>
+                <ds:X509Certificate>AAAA</ds:X509Certificate>
+            </ds:X509Data>
+        </ds:KeyInfo>
+    </ds:Signature>
+</NFSe>

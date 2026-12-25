@@ -82,6 +82,36 @@ def ellipsize(text: str, limit: int) -> str:
     return text
 
 
+# Limite do conteúdo variável das informações complementares (tabela
+# 2.4.5 da NT 008/2026): 1997 caracteres mais as reticências.
+INFO_VAR_LIMIT = 1997
+INFO_CONT_LABEL = "Inf. Cont.: "
+
+
+def contributor_info_limit(contributor: str, others: list) -> int:
+    """Caracteres de xInfComp que cabem depois dos demais campos."""
+    others_len = len(" | ".join(["", *others]))
+    room = INFO_VAR_LIMIT - len(INFO_CONT_LABEL) - others_len
+    return min(len(contributor), max(room, 100))
+
+
+def complementary_text(contributor, others, approx_taxes, cont_limit, var_limit):
+    """Texto do bloco de informações complementares.
+
+    O corte recai primeiro sobre as informações do contribuinte
+    (xInfComp); os demais campos saem por completo e a linha dos Totais
+    Aproximados dos Tributos é fixa (item 2.1.13 da NT 008/2026).
+    """
+    segments = list(others)
+    if contributor:
+        segments.insert(0, INFO_CONT_LABEL + ellipsize(contributor, cont_limit))
+    variable = " | ".join(segments)
+    # Corte geral: só quando encurtar xInfComp não basta.
+    if len(variable) > var_limit + len("..."):
+        variable = ellipsize(variable, var_limit)
+    return f"{variable} | {approx_taxes}" if variable else approx_taxes
+
+
 def to_float(value) -> float:
     try:
         return float(value)
@@ -191,7 +221,12 @@ SIMPLES_OP = {
     "1": "Não Optante",
     "2": "Optante - Microempreendedor Individual (MEI)",
     "3": "Optante - Microempresa ou Empresa de Pequeno Porte (ME/EPP)",
+    # Opção incluída pela NT 009/2026 (evoluções para o Simples Nacional).
+    "4": "Optante Pendente",
 }
+# Situações em que o bloco "Simples Nacional" é impresso (NT 008/2026,
+# item 2.3.3: só o não optante pode suprimir o bloco).
+SIMPLES_OPTANTE = ("2", "3", "4")
 
 REG_AP_TRIB_SN = {
     "1": (
@@ -206,6 +241,45 @@ REG_AP_TRIB_SN = {
         "NFS-e conforme respectivas legislações federal e municipal "
         "de cada tributo"
     ),
+}
+
+# Domínios de regApIBSCBSSN e cAtvSN conforme a NT 009/2026 (item 2.4).
+REG_AP_IBSCBS_SN = {
+    "1": "IBS e CBS apurados pelo SN",
+    "2": "CBS apurada pelo SN e IBS apurado pelo regime regular",
+    "3": "IBS e CBS apurados pelo regime regular",
+}
+
+C_ATV_SN = {
+    "7": (
+        "Prestação de serviços, cessão de direitos, de uso ou de espaço "
+        "com incidência do ISS, tributados exclusivamente pelo Anexo III"
+    ),
+    "8": (
+        "Prestação de serviços contábeis autorizados a pagar o ISS em "
+        "valor fixo em guia do Município - Anexo III"
+    ),
+    "9": 'Prestação de serviços - Sujeitos ao Fator "R" - Anexo III ou V',
+    "10": (
+        "Prestação de serviços de transporte municipal rodoviário, "
+        "metroviário, ferroviário e aquaviário de passageiros relacionados "
+        "no subitem 16.01 da lista anexa à LC 116/2003 - Anexo III"
+    ),
+    "11": (
+        "Locação de bens móveis e operações com serviços, bens imateriais "
+        "e direitos, inclusive com bens imóveis, sem incidência de ISS - "
+        "Anexo III"
+    ),
+    "12": (
+        "Prestação de serviços da área da construção civil relacionados "
+        "nos subitens 7.02 e 7.05 da lista anexa à LC 116/2003 - Anexo III"
+    ),
+    "13": (
+        "Prestação de serviços da área da construção civil relacionados "
+        "nos subitens 7.02 e 7.05 da lista anexa à LC 116/2003 - Anexo IV"
+    ),
+    "14": "Prestação de serviços - Anexo IV",
+    "90": "Operações não tributadas",
 }
 
 REG_ESP_TRIB = {
@@ -277,6 +351,7 @@ class Danfse(xFPDF):
         self._draw_municipal_taxes()
         self._draw_federal_taxes()
         self._draw_ibscbs_taxes()
+        self._draw_simples_nacional()
         self._draw_totals()
         self._draw_complementary_info()
         self._draw_canhoto()
@@ -385,10 +460,18 @@ class Danfse(xFPDF):
         reg_ap_trib = extract_text(regTrib, "regApTribSN")
         tax_regim = ellipsize(REG_AP_TRIB_SN.get(reg_ap_trib, ""), 77)
 
+        reg_ap_ibscbs = extract_text(regTrib, "regApIBSCBSSN")
+        ibscbs_regim = ellipsize(REG_AP_IBSCBS_SN.get(reg_ap_ibscbs, ""), 37)
+
         reg_esp_trib = extract_text(regTrib, "regEspTrib")
         special_tax_regim = REG_ESP_TRIB.get(reg_esp_trib, "-")
 
         description = extract_text(serv, "xDescServ")
+
+        # Código da atividade do Simples Nacional: o XML traz o código com
+        # ou sem zero à esquerda (07 a 14).
+        c_atv_sn = extract_text(serv, "cAtvSN")
+        sn_activity = ellipsize(C_ATV_SN.get(c_atv_sn.lstrip("0"), c_atv_sn), 167)
 
         national_tax = extract_text(serv, "cTribNac")
         if len(national_tax) >= 6:
@@ -446,21 +529,27 @@ class Danfse(xFPDF):
 
         v_calc_bm = extract_text(valores, "vCalcBM") or v_red_bcbm
 
-        # Total Deduções/Reduções: vDR (DPS/infDPS/valores/vDedRed) ou
-        # vCalcDR (infNFSe/valores), somado a vCalcReeRepRes
-        # (infNFSe/IBSCBS/valores) quando presente.
-        vDedRed = dps.find(f"{URL}vDedRed")
-        ded_red_value = extract_text(vDedRed, "vDR") if vDedRed is not None else ""
-        if not ded_red_value:
-            ded_red_value = extract_text(valores, "vCalcDR")
-        v_calc_ree = (
-            extract_text(nfse_ibscbs, "vCalcReeRepRes")
-            if nfse_ibscbs is not None
-            else ""
-        )
-        if ded_red_value or v_calc_ree:
-            total_dr = to_float(ded_red_value) + to_float(v_calc_ree)
-            deduct_reduc_amount = self._money(str(total_dr))
+        # Total de Ajustes (Deduções/Reduções) do ISSQN: vAjusteBCISSQN
+        # (DPS/infDPS/valores/vAjusteBC) + vCalcAjusteBCISSQN
+        # (infNFSe/valores). No leiaute anterior à NT 009/2026 os campos
+        # eram vDR (vDedRed) ou vCalcDR, somados a vCalcReeRepRes
+        # (infNFSe/IBSCBS/valores).
+        v_ajuste_bc = dps.find(f"{URL}vAjusteBC")
+        v_ajuste_issqn = extract_text(v_ajuste_bc, "vAjusteBCISSQN")
+        v_calc_ajuste_issqn = extract_text(valores, "vCalcAjusteBCISSQN")
+        v_calc_ree = extract_text(nfse_ibscbs, "vCalcReeRepRes")
+        if v_ajuste_issqn or v_calc_ajuste_issqn:
+            adjust_parts = [v_ajuste_issqn, v_calc_ajuste_issqn]
+        else:
+            vDedRed = dps.find(f"{URL}vDedRed")
+            ded_red_value = extract_text(vDedRed, "vDR") or extract_text(
+                valores, "vCalcDR"
+            )
+            adjust_parts = [ded_red_value, v_calc_ree]
+        if any(adjust_parts):
+            deduct_reduc_amount = self._money(
+                str(sum(to_float(p) for p in adjust_parts))
+            )
         else:
             deduct_reduc_amount = "-"
 
@@ -567,6 +656,7 @@ class Danfse(xFPDF):
                 "ibge_cep": issuer_ibge_cep,
                 "simples": simples,
                 "tax_regim": tax_regim or "-",
+                "ibscbs_regim": ibscbs_regim or "-",
             },
             "service": {
                 "tax_code": join_parts(national_tax, municipal_tax),
@@ -577,6 +667,7 @@ class Danfse(xFPDF):
                     extract_text(serv, "cPaisPrestacao") or "BR",
                 ),
                 "tax_code_description": tax_code_description,
+                "sn_activity": sn_activity,
                 "description": ellipsize(description, 1297) or "-",
             },
             "municipal_taxes": {
@@ -620,8 +711,12 @@ class Danfse(xFPDF):
 
         data["taker"] = self._parse_person(dps.find(f"{URL}toma"))
         data["intermed"] = self._parse_person(dps.find(f"{URL}interm"))
-        dest = dps_ibscbs.find(f"{URL}dest") if dps_ibscbs is not None else None
+        # A NT 009/2026 levou indDest e o grupo dest do IBSCBS para infDPS.
+        dest = inf_dps.find(f"{URL_DIRECT}dest") if inf_dps is not None else None
+        if dest is None and dps_ibscbs is not None:
+            dest = dps_ibscbs.find(f"{URL}dest")
         data["dest"] = self._parse_person(dest, inscricao=False)
+        data["ind_dest"] = extract_text(inf_dps, "indDest")
 
         exigSusp = dps.find(f"{URL}exigSusp")
         if exigSusp is not None:
@@ -641,7 +736,7 @@ class Danfse(xFPDF):
             data["total_value"]["discount_conditioned"] = self._money(_vdesc_cond)
 
         # Tributação federal (exceto CBS). A linha PIS/COFINS/Descrição é
-        # impressa somente até o ano-calendário de 2026 (Nota 6).
+        # impressa somente até o ano-calendário de 2026 (Nota 7).
         data["federal_taxes"] = {
             "irrf": "-",
             "previdenciary_contribution": "-",
@@ -700,9 +795,22 @@ class Danfse(xFPDF):
         c_loc_incid = _node_text(nfse_ibscbs, "cLocalidadeIncid")
         x_loc_incid = _node_text(nfse_ibscbs, "xLocalidadeIncid")
 
-        exclusion_parts = [_vdesc_inc, v_calc_ree, issqn_value, pis, cofins]
-        if any(exclusion_parts):
-            exclusions = self._money(str(sum(to_float(p) for p in exclusion_parts)))
+        # Ajustes da Base de Cálculo do IBS/CBS: o ajuste de comércio
+        # exterior pode ser negativo, mas o total é impresso sem sinal
+        # (tabela 2.4.5). vCalcReeRepRes é o campo do leiaute anterior à
+        # NT 009/2026.
+        ibscbs_adjust_parts = [
+            _vdesc_inc,
+            _node_text(nfse_ibscbs, "vCalcAjusteBCIBSCBS") or v_calc_ree,
+            issqn_value,
+            pis,
+            cofins,
+            extract_text(v_ajuste_bc, "vAjusteBCIBSCBSComExt"),
+        ]
+        if any(ibscbs_adjust_parts):
+            exclusions = self._money(
+                str(abs(sum(to_float(p) for p in ibscbs_adjust_parts)))
+            )
         else:
             exclusions = "-"
 
@@ -718,8 +826,12 @@ class Danfse(xFPDF):
             data["total_value"]["total_ibscbs"] = self._money(
                 str(to_float(v_ibs_tot) + to_float(v_cbs))
             )
+        # Sem o grupo IBSCBS na DPS, o campo reflete o vLiq da NFS-e
+        # (tabela 2.4.5).
         data["total_value"]["net_value_ibscbs"] = self._money(
             _node_text(tot_cibs, "vTotNF")
+            if dps_ibscbs is not None
+            else extract_text(valores, "vLiq")
         )
 
         data["ibscbs"] = {
@@ -750,21 +862,66 @@ class Danfse(xFPDF):
             "v_cbs": self._money(v_cbs),
         }
 
+        # Simples Nacional (item 2.1.11): receita bruta e composição do
+        # IBS/CBS apurados pelo regime, calculados na NFS-e.
+        g_trib_sn = tot_cibs.find(f"{URL}gTribSN") if tot_cibs is not None else None
+        sn_revenue = _node_text(ibs_valores, "vReceitaBrutaSN")
+        p_ibs_sn = _node_text(g_trib_sn, "pIBSSN")
+        v_ibs_sn = _node_text(g_trib_sn, "vIBSSN")
+        p_cbs_sn = _node_text(g_trib_sn, "pCBSSN")
+        v_cbs_sn = _node_text(g_trib_sn, "vCBSSN")
+        sn_taxes = [p_ibs_sn, v_ibs_sn, p_cbs_sn, v_cbs_sn]
+        data["simples_nacional"] = {
+            # Só o não optante pode ter o bloco suprimido (Nota 5).
+            "suppressed": opSimpNac not in SIMPLES_OPTANTE
+            and not any([sn_revenue, *sn_taxes]),
+            "gross_revenue": self._money(sn_revenue),
+            # Linha suprimida quando nenhum dos campos tem dado (Nota 6).
+            "show_taxes": any(sn_taxes),
+            "aliq_ibs": self._pct(p_ibs_sn),
+            "v_ibs": self._money(v_ibs_sn),
+            "aliq_cbs": self._pct(p_cbs_sn),
+            "v_cbs": self._money(v_cbs_sn),
+        }
+
         # Informações complementares: união dos campos na ordem da tabela
         # 2.4.5, separados por pipes, encerrada pela linha fixa dos Totais
-        # Aproximados dos Tributos (Nota 10).
+        # Aproximados dos Tributos (Nota 12).
         info_compl = serv.find(f"{URL}infoCompl") if serv is not None else None
+        obra = serv.find(f"{URL}obra") if serv is not None else None
+        imovel = dps_ibscbs.find(f"{URL}imovel") if dps_ibscbs is not None else None
         segments = []
 
         def add_segment(label, value):
             if value:
                 segments.append(f"{label} {value}")
 
-        add_segment("Inf. Cont.:", _node_text(info_compl, "xInfComp"))
+        contributor_info = _node_text(info_compl, "xInfComp")
+        add_segment("Inf. Cont.:", contributor_info)
         add_segment("NFS-e Subst.:", extract_text(dps, "chSubstda"))
         add_segment("Doc. Ref.:", _node_text(info_compl, "docRef"))
-        add_segment("Cod. Obra:", extract_text(serv, "cObra"))
-        add_segment("Insc. Imob.:", _node_text(dps_ibscbs, "inscImobFisc"))
+        # Grupo Obra (Nota 9): a obra é identificada pelo código, pelo CIB
+        # ou pelo CEP do endereço.
+        add_segment("Inf. Obra - Cód. Obra:", _node_text(obra, "cObra"))
+        add_segment("Inf. Obra - CIB:", _node_text(obra, "cCIB"))
+        add_segment("Inf. Obra - CEP:", _node_text(obra, "CEP"))
+        add_segment("Inf. Obra - CEP Ext.:", _node_text(obra, "cEndPost"))
+        # Grupo Imóvel (Nota 10): cada unidade é identificada pelo CIB ou
+        # pelo CEP do endereço.
+        for el in imovel.iter() if imovel is not None else ():
+            tag = el.tag.rsplit("}", 1)[-1]
+            if tag == "cCIB":
+                add_segment("Inf. Imóvel - CIB:", el.text)
+            elif tag == "CEP":
+                add_segment("Inf. Imóvel - CEP:", el.text)
+        insc_imob = []
+        for group in (obra, imovel):
+            if group is None:
+                continue
+            for el in group.findall(f"{URL}inscImobFisc"):
+                if el.text and el.text not in insc_imob:
+                    insc_imob.append(el.text)
+        add_segment("Insc. Imob.:", "; ".join(insc_imob))
         add_segment("Cod. Evt.:", extract_text(serv, "idAtvEvt"))
         add_segment("Doc. Tec.:", _node_text(info_compl, "idDocTec"))
         add_segment("Núm. Ped.:", _node_text(info_compl, "xPed"))
@@ -796,6 +953,7 @@ class Danfse(xFPDF):
         )
         data["complementary_info"] = {
             "segments": segments,
+            "contributor_info": contributor_info,
             "approx_taxes": approx_taxes,
         }
         return data
@@ -927,7 +1085,7 @@ class Danfse(xFPDF):
         self.multi_cell(
             w=self.colw * 2,
             h=3.6,
-            text="DANFSe v2.0\nDocumento Auxiliar da NFS-e",
+            text="DANFSe v2.1\nDocumento Auxiliar da NFS-e",
             align="C",
         )
         if self.data["environment"] == "2":
@@ -1072,10 +1230,17 @@ class Danfse(xFPDF):
         self._field(2, 2, y, "E-mail", issuer["email"])
         y += ROW_H
         self._field(
-            0, 2, y, "Simples Nacional na Data de Competência", issuer["simples"]
+            0, 1, y, "Simples Nacional na Data de Competência", issuer["simples"]
         )
         self._field(
-            2, 2, y, "Regime de Apuração Tributária pelo SN", issuer["tax_regim"]
+            1, 2, y, "Regime de Apuração Tributária pelo SN", issuer["tax_regim"]
+        )
+        self._field(
+            3,
+            1,
+            y,
+            "Reg. Apur. Tributária pelo SN para IBS/CBS",
+            issuer["ibscbs_regim"],
         )
         y += ROW_H
         self.set_y(y)
@@ -1091,9 +1256,9 @@ class Danfse(xFPDF):
     def _draw_dest(self):
         dest = self.data["dest"]
         if dest is None:
-            # O grupo IBSCBS/dest só é informado quando o destinatário
-            # difere do tomador (Notas 2 e 3 da NT 008/2026).
-            if self.data["taker"] is not None:
+            # O grupo dest só é informado quando o destinatário difere do
+            # tomador (indDest=1; Notas 2 e 3 e item 2.3.2 da NT 008/2026).
+            if self.data["taker"] is not None and self.data["ind_dest"] != "1":
                 self._strip(TXT_DEST_IS_TAKER)
             else:
                 self._strip(TXT_DEST_NOT_IDENTIFIED)
@@ -1141,6 +1306,17 @@ class Danfse(xFPDF):
         )
         y += 3.8
 
+        # Linha suprimida quando o XML não traz o código (Nota 6).
+        if service["sn_activity"]:
+            self._field(
+                0,
+                4,
+                y,
+                "Código da Atividade do Simples Nacional",
+                service["sn_activity"],
+            )
+            y += ROW_H
+
         self.set_font(self.default_font, "B", 6)
         self.set_xy(self.bx + 0.8, y + 0.5)
         self.cell(w=self.bw - 1.6, h=2.2, text="Descrição do Serviço", align="L")
@@ -1182,6 +1358,9 @@ class Danfse(xFPDF):
         if self.data["federal_taxes"]["show_pis_cofins"]:
             height += ROW_H
         height += 4 * ROW_H  # tributação IBS/CBS
+        simples = self.data["simples_nacional"]
+        if not simples["suppressed"]:
+            height += ROW_H * (2 if simples["show_taxes"] else 1)
         height += 2 * ROW_H  # valor total
         height += STRIP_H + 0.5 + 6.0  # inf. complementares (título + mínimo)
         if self.display_canhoto:
@@ -1219,7 +1398,13 @@ class Danfse(xFPDF):
         y += ROW_H
         self._field(0, 1, y, "Benefício Municipal", taxes["municipal_benefit"])
         self._field(1, 1, y, "Cálculo do BM", taxes["municipal_benefit_math"])
-        self._field(2, 1, y, "Total Deduções/Reduções", taxes["deduct_reduc_amount"])
+        self._field(
+            2,
+            1,
+            y,
+            "Total de Ajustes (Deduções/Reduções)",
+            taxes["deduct_reduc_amount"],
+        )
         self._field(3, 1, y, "Desconto Incondicionado", taxes["discount_unconditioned"])
         y += ROW_H
         self._field(0, 1, y, "BC ISSQN", taxes["calculation_basis"])
@@ -1276,12 +1461,8 @@ class Danfse(xFPDF):
             ibscbs["ind_op"],
         )
         y += ROW_H
-        self._field(
-            0, 1, y, "Exclusões e Reduções da Base de Cálculo", ibscbs["exclusions"]
-        )
-        self._field(
-            1, 1, y, "Base de Cálculo Após Exclusões e Reduções", ibscbs["bc_after"]
-        )
+        self._field(0, 1, y, "Ajustes da Base de Cálculo", ibscbs["exclusions"])
+        self._field(1, 1, y, "Base de Cálculo Após Ajustes", ibscbs["bc_after"])
         self._field(
             2, 1, y, "Red. Alíquota IBS / Red. Alíquota CBS", ibscbs["red_aliq"]
         )
@@ -1297,6 +1478,33 @@ class Danfse(xFPDF):
         self._field(2, 1, y, "Alíquota Efetiva - CBS", ibscbs["aliq_efet_cbs"])
         self._field(3, 1, y, "Valor Total Apurado - CBS", ibscbs["v_cbs"])
         y += ROW_H
+        self.set_y(y)
+        self._hline(y)
+
+    def _draw_simples_nacional(self):
+        simples = self.data["simples_nacional"]
+        if simples["suppressed"]:
+            return
+        y = self.get_y()
+        self._block_title(y, "SIMPLES NACIONAL")
+        self._field(
+            1, 1, y, "Receita Bruta no Simples Nacional", simples["gross_revenue"]
+        )
+        y += ROW_H
+        if simples["show_taxes"]:
+            self._field(
+                0, 1, y, "Alíq. Total do IBS no Simples Nacional", simples["aliq_ibs"]
+            )
+            self._field(
+                1, 1, y, "Valor Apurado do IBS no Simples Nacional", simples["v_ibs"]
+            )
+            self._field(
+                2, 1, y, "Alíq. da CBS no Simples Nacional", simples["aliq_cbs"]
+            )
+            self._field(
+                3, 1, y, "Valor Apurado da CBS no Simples Nacional", simples["v_cbs"]
+            )
+            y += ROW_H
         self.set_y(y)
         self._hline(y)
 
@@ -1331,27 +1539,22 @@ class Danfse(xFPDF):
         self.set_y(y)
         self._hline(y)
 
-    def _draw_complementary_info(self):
-        info = self.data["complementary_info"]
-        bottom = self.t_margin + self.eph
-        if self.display_canhoto:
-            bottom -= 6.9
-        self._title_strip("INFORMAÇÕES COMPLEMENTARES")
-        y = self.get_y()
+    def _fit_complementary_text(self, max_lines):
+        """Texto das informações complementares que cabe em ``max_lines``.
 
-        # O bloco absorve a altura restante da página (§2.3 da NT 008/2026);
-        # o conteúdo variável é truncado com reticências para preservar a
-        # linha fixa dos Totais Aproximados e a página única.
+        O corte recai primeiro sobre as informações do contribuinte
+        (xInfComp): os demais campos saem por completo (item 2.1.13 da
+        NT 008/2026). O corte geral só entra quando isso não basta.
+        """
+        info = self.data["complementary_info"]
+        contributor = info["contributor_info"]
+        others = info["segments"][1:] if contributor else info["segments"]
+        cont_limit = contributor_info_limit(contributor, others)
+        var_limit = INFO_VAR_LIMIT
         self.set_font(self.default_font, "", 7)
-        available = bottom - y - 1.0
-        max_lines = max(int(available // 2.6), 1)
-        var_limit = 1997
         while True:
-            variable = ellipsize(" | ".join(info["segments"]), var_limit)
-            text = (
-                f"{variable} | {info['approx_taxes']}"
-                if variable
-                else info["approx_taxes"]
+            text = complementary_text(
+                contributor, others, info["approx_taxes"], cont_limit, var_limit
             )
             lines = self.multi_cell(
                 w=self.bw - 1.6,
@@ -1361,9 +1564,27 @@ class Danfse(xFPDF):
                 dry_run=True,
                 output="LINES",
             )
-            if len(lines) <= max_lines or var_limit <= 100:
-                break
-            var_limit = max(var_limit - 200, 100)
+            if len(lines) <= max_lines:
+                return text
+            if cont_limit > 100:
+                cont_limit = max(cont_limit - 200, 100)
+            elif var_limit > 100:
+                var_limit = max(var_limit - 200, 100)
+            else:
+                return text
+
+    def _draw_complementary_info(self):
+        bottom = self.t_margin + self.eph
+        if self.display_canhoto:
+            bottom -= 6.9
+        self._title_strip("INFORMAÇÕES COMPLEMENTARES")
+        y = self.get_y()
+
+        # O bloco absorve a altura restante da página (§2.3 da NT 008/2026);
+        # o conteúdo variável é truncado com reticências para preservar a
+        # linha fixa dos Totais Aproximados e a página única.
+        available = bottom - y - 1.0
+        text = self._fit_complementary_text(max(int(available // 2.6), 1))
 
         self.set_xy(self.bx + 0.8, y + 0.5)
         self.multi_cell(w=self.bw - 1.6, h=2.6, text=text, align="L")

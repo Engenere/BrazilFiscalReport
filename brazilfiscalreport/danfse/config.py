@@ -22,7 +22,7 @@ class Margins:
 
 @dataclass
 class DecimalConfig:
-    # Campos monetários/alíquotas do leiaute v2.0 são 1-15V2/1-2V2 (2 casas).
+    # Campos monetários/alíquotas do leiaute v2.1 são 1-15V2/1-2V2 (2 casas).
     price_precision: int = 2
     quantity_precision: int = 2
 
@@ -35,6 +35,6 @@ class DanfseConfig:
     watermark_cancelled: bool = False
     # Marca d'água "SUBSTITUÍDA" (NT 008/2026, item 2.5.2).
     watermark_replaced: bool = False
-    # Bloco de canhoto na base do documento (NT 008/2026, item 2.1.13 e
-    # Nota 11 — opcional).
+    # Bloco de canhoto na base do documento (NT 008/2026, item 2.1.14 e
+    # Nota 13 — opcional).
     display_canhoto: bool = False

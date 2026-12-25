@@ -4,7 +4,7 @@ DANFSe (Auxiliary Document of the Electronic Service Invoice) is a printed docum
 
 [Try it online with a sample XML :material-arrow-right:](https://brazilfiscalreport.streamlit.app/?exemplo=danfse){ .md-button }
 
-The layout follows the **DANFSe v2.0** model defined by Technical Note **NT 008/2026 (SE/CGNFS-e)**, including the Recipient (Destinatário), IBS/CBS taxation and optional acknowledgment stub (canhoto) blocks introduced by the Brazilian consumption tax reform (RTC).
+The layout follows the **DANFSe v2.1** standard model ("DANFSe Padrão") defined by Technical Note **NT 008/2026 v1.03.01 (SE/CGNFS-e)**, including the Recipient (Destinatário), IBS/CBS taxation, Simples Nacional and optional acknowledgment stub (canhoto) blocks introduced by the Brazilian consumption tax reform (RTC).
 
 ## Basic Usage
 
@@ -97,7 +97,7 @@ config = DanfseConfig(watermark_replaced=True)
 
 ### Acknowledgment stub (canhoto)
 
-The canhoto is an optional block at the bottom of the document (NT 008/2026, item 2.1.13 and Note 11) with fields for acknowledgment date, signature and the NFS-e number/access key. It is disabled by default:
+The canhoto is an optional block at the bottom of the document (NT 008/2026, item 2.1.14 and Note 13) with fields for acknowledgment date, signature and the NFS-e number/access key. It is disabled by default:
 
 ```python
 from brazilfiscalreport.danfse import Danfse, DanfseConfig
@@ -111,4 +111,9 @@ config = DanfseConfig(display_canhoto=True)
 - When the `IBSCBS/dest` group is absent and the taker is present, the document prints "O DESTINATÁRIO É O PRÓPRIO TOMADOR/ADQUIRENTE DA OPERAÇÃO" (Note 3).
 - When `tpAmb=2` (homologation), the header shows "NFS-e SEM VALIDADE JURÍDICA" in red, as required by §2.4.3.
 - Municipality names for the provider/taker/recipient/intermediary addresses are resolved from the IBGE municipality table bundled with the package (`municipios_ibge.csv`).
-- The "Totais Aproximados dos Tributos" (Lei nº 12.741/2012) are always printed inside "Informações Complementares" in the fixed format of Note 10 (Note 12 since v1.03). When the XML has `pTotTribSN` (Simples Nacional), the line shows "Alíquota no Simples Nacional: x%".
+- The "Totais Aproximados dos Tributos" (Lei nº 12.741/2012) are always printed inside "Informações Complementares" in the fixed format of Note 12. When the XML has `pTotTribSN` (Simples Nacional), the line shows "Alíquota no Simples Nacional: x%".
+- The "Simples Nacional" block (item 2.1.11) is printed when the provider opted for the regime (`opSimpNac` 2, 3 or 4) and suppressed otherwise (item 2.3.3). Its IBS/CBS line is printed only when the XML has the `gTribSN` values (Note 6).
+- The "Código da Atividade do Simples Nacional" line of the service block is printed only when the XML has `cAtvSN` (Note 6).
+- When the content of "Informações Complementares" does not fit, only the taxpayer's own text (`xInfComp`) is shortened; the other fields are printed in full (item 2.1.13).
+- Both NFS-e XML layouts are read: 1.01 and the one of NT 009/2026 (1.02), which moved `indDest`/`dest` to `infDPS` and replaced the `vDedRed`/`vCalcReeRepRes` fields with the `vAjusteBC` adjustments.
+- The "DANFSe Especial" (NT 008/2026, section 3 and Annex II), a separate model for operations that became taxable events of IBS/CBS and were not covered by a fiscal document before, is not implemented.

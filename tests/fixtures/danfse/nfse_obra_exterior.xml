@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NFS-e fictícia de exportação de serviço no leiaute 1.02: obra e tomador no
+  exterior e ajuste de comércio exterior negativo na base do IBS/CBS
+  (vAjusteBCIBSCBSComExt), que o DANFSe imprime sem sinal. Os valores são
+  hipotéticos.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+    <infNFSe Id="NFS33045572211222333000181000000000030027020000003003">
+        <xLocEmi>Rio de Janeiro</xLocEmi>
+        <xLocPrestacao>Montevideo</xLocPrestacao>
+        <nNFSe>300</nNFSe>
+        <xTribNac>Execução, por administração, empreitada ou subempreitada, de obras de construção civil, hidráulica ou elétrica e de outras obras semelhantes</xTribNac>
+        <verAplic>SefinNacional_2.0.0</verAplic>
+        <ambGer>2</ambGer>
+        <tpEmis>1</tpEmis>
+        <procEmi>1</procEmi>
+        <cStat>100</cStat>
+        <dhProc>2027-02-10T11:00:00-03:00</dhProc>
+        <nDFSe>300</nDFSe>
+        <emit>
+            <CNPJ>11222333000181</CNPJ>
+            <xNome>Engenharia Exemplo Ltda</xNome>
+            <enderNac>
+                <xLgr>Avenida Rio Branco</xLgr>
+                <nro>156</nro>
+                <xCpl>Sala 801</xCpl>
+                <xBairro>Centro</xBairro>
+                <cMun>3304557</cMun>
+                <UF>RJ</UF>
+                <CEP>20040003</CEP>
+            </enderNac>
+            <fone>2122223333</fone>
+            <email>contato@engenhariaexemplo.com.br</email>
+        </emit>
+        <valores>
+            <vLiq>50000.00</vLiq>
+        </valores>
+        <IBSCBS>
+            <valores>
+                <vBC>51500.00</vBC>
+                <uf>
+                    <pIBSUF>0.00</pIBSUF>
+                    <pAliqEfetUF>0.00</pAliqEfetUF>
+                </uf>
+                <mun>
+                    <pIBSMun>0.00</pIBSMun>
+                    <pAliqEfetMun>0.00</pAliqEfetMun>
+                </mun>
+                <fed>
+                    <pCBS>0.00</pCBS>
+                    <pAliqEfetCBS>0.00</pAliqEfetCBS>
+                </fed>
+            </valores>
+            <totCIBS>
+                <vTotNF>50000.00</vTotNF>
+            </totCIBS>
+        </IBSCBS>
+        <DPS versao="1.02">
+            <infDPS Id="DPS330455721122233300018100001000000000000300">
+                <tpAmb>1</tpAmb>
+                <dhEmi>2027-02-10T10:30:00-03:00</dhEmi>
+                <verAplic>ERP-1.0</verAplic>
+                <serie>1</serie>
+                <nDPS>300</nDPS>
+                <dCompet>2027-02-05</dCompet>
+                <tpEmit>1</tpEmit>
+                <finNFSe>0</finNFSe>
+                <cLocEmi>3304557</cLocEmi>
+                <prest>
+                    <CNPJ>11222333000181</CNPJ>
+                    <IM>7654321</IM>
+                    <fone>2122223333</fone>
+                    <email>contato@engenhariaexemplo.com.br</email>
+                    <regTrib>
+                        <opSimpNac>1</opSimpNac>
+                        <regEspTrib>0</regEspTrib>
+                    </regTrib>
+                </prest>
+                <toma>
+                    <NIF>214455660018</NIF>
+                    <xNome>Constructora Ejemplo S.A.</xNome>
+                    <end>
+                        <endExt>
+                            <cPais>UY</cPais>
+                            <cEndPost>11100</cEndPost>
+                            <xCidade>Montevideo</xCidade>
+                            <xEstProvReg>Montevideo</xEstProvReg>
+                        </endExt>
+                        <xLgr>Avenida 18 de Julio</xLgr>
+                        <nro>1234</nro>
+                        <xBairro>Centro</xBairro>
+                    </end>
+                    <email>compras@constructoraejemplo.example</email>
+                </toma>
+                <indDest>0</indDest>
+                <serv>
+                    <locPrest>
+                        <cPaisPrestacao>UY</cPaisPrestacao>
+                    </locPrest>
+                    <cServ>
+                        <cTribNac>070201</cTribNac>
+                        <cNBS>101011100</cNBS>
+                        <xDescServ>Execução da estrutura metálica do galpão logístico em Montevidéu, conforme contrato internacional 2026/045.</xDescServ>
+                    </cServ>
+                    <obra>
+                        <end>
+                            <endExt>
+                                <cEndPost>12800</cEndPost>
+                                <xCidade>Montevideo</xCidade>
+                                <xEstProvReg>Montevideo</xEstProvReg>
+                            </endExt>
+                            <xLgr>Ruta 8 km 17</xLgr>
+                            <nro>500</nro>
+                            <xBairro>Zonamerica</xBairro>
+                        </end>
+                    </obra>
+                </serv>
+                <valores>
+                    <vServPrest>
+                        <vServ>50000.00</vServ>
+                    </vServPrest>
+                    <vAjusteBC>
+                        <vAjusteBCIBSCBSComExt>-1500.00</vAjusteBCIBSCBSComExt>
+                    </vAjusteBC>
+                    <trib>
+                        <tribMun>
+                            <tribISSQN>3</tribISSQN>
+                            <cPaisResult>UY</cPaisResult>
+                            <tpRetISSQN>1</tpRetISSQN>
+                        </tribMun>
+                        <totTrib>
+                            <vTotTrib>
+                                <vTotTribFed>1500.00</vTotTribFed>
+                                <vTotTribEst>0.00</vTotTribEst>
+                                <vTotTribMun>0.00</vTotTribMun>
+                            </vTotTrib>
+                        </totTrib>
+                    </trib>
+                </valores>
+                <IBSCBS>
+                    <cIndOp>020101</cIndOp>
+                    <valores>
+                        <trib>
+                            <CST>410</CST>
+                            <cClassTrib>410004</cClassTrib>
+                        </trib>
+                    </valores>
+                </IBSCBS>
+            </infDPS>
+        </DPS>
+    </infNFSe>
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:SignedInfo>
+            <ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+            <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+            <ds:Reference URI="#NFS33045572211222333000181000000000030027020000003003">
+                <ds:Transforms>
+                    <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+                    <ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+                </ds:Transforms>
+                <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+                <ds:DigestValue>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</ds:DigestValue>
+            </ds:Reference>
+        </ds:SignedInfo>
+        <ds:SignatureValue>AAAA</ds:SignatureValue>
+        <ds:KeyInfo>
+            <ds:X509Data>
+                <ds:X509Certificate>AAAA</ds:X509Certificate>
+            </ds:X509Data>
+        </ds:KeyInfo>
+    </ds:Signature>
+</NFSe>

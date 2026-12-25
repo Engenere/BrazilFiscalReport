@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NFS-e fictícia de optante do Simples Nacional (ME/EPP) no leiaute 1.02.
+  As tags regApIBSCBSSN, cAtvSN, vReceitaBrutaSN e gTribSN são as da
+  NT 009/2026 (item 2.4) e ainda não constam do XSD 1.02 publicado; sem
+  elas o arquivo valida nesse XSD. As alíquotas do IBS e da CBS no Simples
+  Nacional são hipotéticas.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+    <infNFSe Id="NFS41069022211222333000181000000000000127010000000019">
+        <xLocEmi>Curitiba</xLocEmi>
+        <xLocPrestacao>Curitiba</xLocPrestacao>
+        <nNFSe>1</nNFSe>
+        <cLocIncid>4106902</cLocIncid>
+        <xLocIncid>Curitiba</xLocIncid>
+        <xTribNac>Execução, por administração, empreitada ou subempreitada, de obras de construção civil, hidráulica ou elétrica e de outras obras semelhantes</xTribNac>
+        <verAplic>SefinNacional_2.0.0</verAplic>
+        <ambGer>2</ambGer>
+        <tpEmis>1</tpEmis>
+        <procEmi>1</procEmi>
+        <cStat>100</cStat>
+        <dhProc>2027-01-20T10:00:00-03:00</dhProc>
+        <nDFSe>1</nDFSe>
+        <emit>
+            <CNPJ>11222333000181</CNPJ>
+            <xNome>Construtora Exemplo Ltda ME</xNome>
+            <enderNac>
+                <xLgr>Rua XV de Novembro</xLgr>
+                <nro>100</nro>
+                <xBairro>Centro</xBairro>
+                <cMun>4106902</cMun>
+                <UF>PR</UF>
+                <CEP>80020310</CEP>
+            </enderNac>
+            <fone>4133334444</fone>
+            <email>contato@construtoraexemplo.com.br</email>
+        </emit>
+        <valores>
+            <vBC>8000.00</vBC>
+            <pAliqAplic>2.00</pAliqAplic>
+            <vISSQN>160.00</vISSQN>
+            <vLiq>10000.00</vLiq>
+        </valores>
+        <IBSCBS>
+            <cLocalidadeIncid>4106902</cLocalidadeIncid>
+            <xLocalidadeIncid>Curitiba</xLocalidadeIncid>
+            <valores>
+                <vReceitaBrutaSN>10000.00</vReceitaBrutaSN>
+            </valores>
+            <totCIBS>
+                <vTotNF>10000.00</vTotNF>
+                <gTribSN>
+                    <pIBSSN>0.60</pIBSSN>
+                    <vIBSSN>60.00</vIBSSN>
+                    <pCBSSN>0.40</pCBSSN>
+                    <vCBSSN>40.00</vCBSSN>
+                </gTribSN>
+            </totCIBS>
+        </IBSCBS>
+        <DPS versao="1.02">
+            <infDPS Id="DPS410690221122233300018100001000000000000001">
+                <tpAmb>1</tpAmb>
+                <dhEmi>2027-01-20T09:00:00-03:00</dhEmi>
+                <verAplic>ERP-1.0</verAplic>
+                <serie>1</serie>
+                <nDPS>1</nDPS>
+                <dCompet>2027-01-15</dCompet>
+                <tpEmit>1</tpEmit>
+                <finNFSe>0</finNFSe>
+                <cLocEmi>4106902</cLocEmi>
+                <prest>
+                    <CNPJ>11222333000181</CNPJ>
+                    <IM>123456</IM>
+                    <fone>4133334444</fone>
+                    <email>contato@construtoraexemplo.com.br</email>
+                    <regTrib>
+                        <opSimpNac>3</opSimpNac>
+                        <regApTribSN>1</regApTribSN>
+                        <regApIBSCBSSN>1</regApIBSCBSSN>
+                        <regEspTrib>0</regEspTrib>
+                    </regTrib>
+                </prest>
+                <toma>
+                    <CNPJ>96572806000123</CNPJ>
+                    <xNome>Bento e Silvana Doces e Salgados Ltda</xNome>
+                    <end>
+                        <endNac>
+                            <cMun>4106902</cMun>
+                            <CEP>80010010</CEP>
+                        </endNac>
+                        <xLgr>Rua Marechal Deodoro</xLgr>
+                        <nro>630</nro>
+                        <xBairro>Centro</xBairro>
+                    </end>
+                    <fone>4130201000</fone>
+                    <email>compras@bentoesilvana.com.br</email>
+                </toma>
+                <indDest>0</indDest>
+                <serv>
+                    <locPrest>
+                        <cLocPrestacao>4106902</cLocPrestacao>
+                    </locPrest>
+                    <cServ>
+                        <cTribNac>070201</cTribNac>
+                        <cNBS>101011100</cNBS>
+                        <cAtvSN>12</cAtvSN>
+                        <xDescServ>Reforma da loja da Rua Marechal Deodoro, 630, com fornecimento de materiais, conforme contrato 2027/001.</xDescServ>
+                    </cServ>
+                    <obra>
+                        <inscImobFisc>IM-000321</inscImobFisc>
+                        <cCIB>1A2B3C4D</cCIB>
+                    </obra>
+                    <infoCompl>
+                        <xInfComp>Materiais fornecidos pelo prestador deduzidos da base de cálculo do ISSQN.</xInfComp>
+                    </infoCompl>
+                </serv>
+                <valores>
+                    <vServPrest>
+                        <vServ>10000.00</vServ>
+                    </vServPrest>
+                    <vAjusteBC>
+                        <vAjusteBCISSQN>2000.00</vAjusteBCISSQN>
+                    </vAjusteBC>
+                    <trib>
+                        <tribMun>
+                            <tribISSQN>1</tribISSQN>
+                            <tpRetISSQN>1</tpRetISSQN>
+                        </tribMun>
+                        <totTrib>
+                            <pTotTribSN>6.00</pTotTribSN>
+                        </totTrib>
+                    </trib>
+                </valores>
+                <IBSCBS>
+                    <cIndOp>020101</cIndOp>
+                    <valores>
+                        <trib>
+                            <CST>000</CST>
+                            <cClassTrib>000001</cClassTrib>
+                        </trib>
+                    </valores>
+                </IBSCBS>
+            </infDPS>
+        </DPS>
+    </infNFSe>
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:SignedInfo>
+            <ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+            <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+            <ds:Reference URI="#NFS41069022211222333000181000000000000127010000000019">
+                <ds:Transforms>
+                    <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+                    <ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+                </ds:Transforms>
+                <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+                <ds:DigestValue>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</ds:DigestValue>
+            </ds:Reference>
+        </ds:SignedInfo>
+        <ds:SignatureValue>AAAA</ds:SignatureValue>
+        <ds:KeyInfo>
+            <ds:X509Data>
+                <ds:X509Certificate>AAAA</ds:X509Certificate>
+            </ds:X509Data>
+        </ds:KeyInfo>
+    </ds:Signature>
+</NFSe>

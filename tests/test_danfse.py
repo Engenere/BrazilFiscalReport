@@ -135,3 +135,45 @@ def test_danfse_rtc_valid_xsd(tmp_path, load_danfse):
 
     pdf_path = get_pdf_output_path("danfse", "danfse_rtc_valid")
     assert_pdf_equal(danfse, pdf_path, tmp_path)
+
+
+def test_danfse_simples_nacional(tmp_path, load_danfse):
+    """ME/EPP do Simples Nacional com o IBS e a CBS apurados pelo regime.
+
+    Campos do leiaute v2.1 (NT 008 v1.03.01): regime de apuração do IBS/CBS
+    no prestador, código da atividade, bloco "Simples Nacional" completo,
+    total de ajustes do ISSQN em vAjusteBC, obra identificada pelo CIB e
+    alíquota do Simples nos tributos aproximados (pTotTribSN).
+    """
+    danfse = load_danfse("nfse_simples_nacional.xml")
+    pdf_path = get_pdf_output_path("danfse", "danfse_simples_nacional")
+    assert_pdf_equal(danfse, pdf_path, tmp_path)
+
+
+def test_danfse_simples_mei(tmp_path, load_danfse):
+    """MEI em 2026, sem IBSCBS: bloco do Simples sem valores e tributos
+    aproximados não informados (indTotTrib)."""
+    danfse = load_danfse("nfse_simples_mei.xml")
+    pdf_path = get_pdf_output_path("danfse", "danfse_simples_mei")
+    assert_pdf_equal(danfse, pdf_path, tmp_path)
+
+
+def test_danfse_obra_exterior(tmp_path, load_danfse):
+    """Não optante: bloco do Simples suprimido, obra e tomador no exterior
+    e ajuste de comércio exterior negativo impresso sem sinal."""
+    danfse = load_danfse("nfse_obra_exterior.xml")
+    pdf_path = get_pdf_output_path("danfse", "danfse_obra_exterior")
+    assert_pdf_equal(danfse, pdf_path, tmp_path)
+
+
+def test_danfse_pagina_cheia(tmp_path, load_danfse):
+    """Todos os blocos e linhas do leiaute, com canhoto, numa página só.
+
+    Destinatário em infDPS, obra pelo endereço, duas unidades do grupo
+    imóvel, ajustes calculados na NFS-e e tributos aproximados em
+    percentual (pTotTrib). Sem espaço para tudo, só o xInfComp é abreviado.
+    """
+    config = DanfseConfig(display_canhoto=True)
+    danfse = load_danfse("nfse_pagina_cheia.xml", config=config)
+    pdf_path = get_pdf_output_path("danfse", "danfse_pagina_cheia")
+    assert_pdf_equal(danfse, pdf_path, tmp_path)

@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  NFS-e fictícia no leiaute 1.02 (NT 009/2026) com todos os blocos e linhas
+  do DANFSe preenchidos: optante do Simples Nacional com o IBS e a CBS no
+  regime regular, destinatário em infDPS (indDest=1), intermediário, obra
+  identificada pelo endereço, duas unidades do grupo imóvel, ajustes de base
+  de cálculo calculados na NFS-e e tributos aproximados em percentual.
+  A descrição e as informações do contribuinte são longas de propósito, para
+  a página ficar cheia e o DANFSe ter de abreviar o xInfComp.
+  As tags regApIBSCBSSN, cAtvSN e vReceitaBrutaSN são as da NT 009/2026
+  (item 2.4) e ainda não constam do XSD 1.02 publicado; sem elas o arquivo
+  valida nesse XSD. As alíquotas do IBS e da CBS são hipotéticas.
+-->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.02">
+    <infNFSe Id="NFS43149022211444777000161000000000090027010000009005">
+        <xLocEmi>Porto Alegre</xLocEmi>
+        <xLocPrestacao>Porto Alegre</xLocPrestacao>
+        <nNFSe>900</nNFSe>
+        <cLocIncid>4314902</cLocIncid>
+        <xLocIncid>Porto Alegre</xLocIncid>
+        <xTribNac>Execução, por administração, empreitada ou subempreitada, de obras de construção civil, hidráulica ou elétrica e de outras obras semelhantes</xTribNac>
+        <verAplic>SefinNacional_2.0.0</verAplic>
+        <ambGer>2</ambGer>
+        <tpEmis>1</tpEmis>
+        <procEmi>1</procEmi>
+        <cStat>100</cStat>
+        <dhProc>2027-01-05T10:00:00-03:00</dhProc>
+        <nDFSe>900</nDFSe>
+        <emit>
+            <CNPJ>11444777000161</CNPJ>
+            <xNome>Construtora e Incorporadora Exemplo S.A.</xNome>
+            <enderNac>
+                <xLgr>Avenida Borges de Medeiros</xLgr>
+                <nro>2500</nro>
+                <xCpl>Conjunto 1204</xCpl>
+                <xBairro>Praia de Belas</xBairro>
+                <cMun>4314902</cMun>
+                <UF>RS</UF>
+                <CEP>90110150</CEP>
+            </enderNac>
+            <fone>5132001000</fone>
+            <email>fiscal@construtoraexemplo.com.br</email>
+        </emit>
+        <valores>
+            <vCalcAjusteBCISSQN>6000.00</vCalcAjusteBCISSQN>
+            <vBC>13500.00</vBC>
+            <pAliqAplic>3.00</pAliqAplic>
+            <vISSQN>405.00</vISSQN>
+            <vTotalRet>1100.00</vTotalRet>
+            <vLiq>18400.00</vLiq>
+        </valores>
+        <xOutInf>Obra licenciada pelo alvará 2026/004512 da Secretaria Municipal do Meio Ambiente, Urbanismo e Sustentabilidade.</xOutInf>
+        <IBSCBS>
+            <cLocalidadeIncid>4314902</cLocalidadeIncid>
+            <xLocalidadeIncid>Porto Alegre</xLocalidadeIncid>
+            <valores>
+                <vBC>18095.00</vBC>
+                <vCalcAjusteBCIBSCBS>1000.00</vCalcAjusteBCIBSCBS>
+                <vReceitaBrutaSN>18500.00</vReceitaBrutaSN>
+                <uf>
+                    <pIBSUF>0.10</pIBSUF>
+                    <pAliqEfetUF>0.10</pAliqEfetUF>
+                </uf>
+                <mun>
+                    <pIBSMun>0.00</pIBSMun>
+                    <pAliqEfetMun>0.00</pAliqEfetMun>
+                </mun>
+                <fed>
+                    <pCBS>0.90</pCBS>
+                    <pAliqEfetCBS>0.90</pAliqEfetCBS>
+                </fed>
+            </valores>
+            <totCIBS>
+                <vTotNF>18580.96</vTotNF>
+                <gIBS>
+                    <vIBSTot>18.10</vIBSTot>
+                    <gIBSUFTot>
+                        <vIBSUF>18.10</vIBSUF>
+                    </gIBSUFTot>
+                    <gIBSMunTot>
+                        <vIBSMun>0.00</vIBSMun>
+                    </gIBSMunTot>
+                </gIBS>
+                <gCBS>
+                    <vCBS>162.86</vCBS>
+                </gCBS>
+            </totCIBS>
+        </IBSCBS>
+        <DPS versao="1.02">
+            <infDPS Id="DPS431490221144477700016100001000000000000900">
+                <tpAmb>1</tpAmb>
+                <dhEmi>2027-01-05T09:30:00-03:00</dhEmi>
+                <verAplic>ERP-1.0</verAplic>
+                <serie>1</serie>
+                <nDPS>900</nDPS>
+                <dCompet>2026-12-31</dCompet>
+                <tpEmit>1</tpEmit>
+                <finNFSe>0</finNFSe>
+                <cLocEmi>4314902</cLocEmi>
+                <subst>
+                    <chSubstda>43149022211444777000161000000000089927010000008990</chSubstda>
+                    <cMotivo>05</cMotivo>
+                </subst>
+                <prest>
+                    <CNPJ>11444777000161</CNPJ>
+                    <IM>55667788</IM>
+                    <fone>5132001000</fone>
+                    <email>fiscal@construtoraexemplo.com.br</email>
+                    <regTrib>
+                        <opSimpNac>3</opSimpNac>
+                        <regApTribSN>2</regApTribSN>
+                        <regApIBSCBSSN>3</regApIBSCBSSN>
+                        <regEspTrib>0</regEspTrib>
+                    </regTrib>
+                </prest>
+                <toma>
+                    <CNPJ>96572806000123</CNPJ>
+                    <IM>998877</IM>
+                    <xNome>Bento e Silvana Doces e Salgados Ltda</xNome>
+                    <end>
+                        <endNac>
+                            <cMun>3550308</cMun>
+                            <CEP>01310100</CEP>
+                        </endNac>
+                        <xLgr>Avenida Paulista</xLgr>
+                        <nro>1000</nro>
+                        <xCpl>10º andar</xCpl>
+                        <xBairro>Bela Vista</xBairro>
+                    </end>
+                    <fone>1133334444</fone>
+                    <email>obras@bentoesilvana.com.br</email>
+                </toma>
+                <indDest>1</indDest>
+                <dest>
+                    <CNPJ>90449244000149</CNPJ>
+                    <xNome>Bento e Silvana Doces e Salgados Ltda - Filial Porto Alegre</xNome>
+                    <end>
+                        <endNac>
+                            <cMun>4314902</cMun>
+                            <CEP>90230010</CEP>
+                        </endNac>
+                        <xLgr>Rua Voluntários da Pátria</xLgr>
+                        <nro>1500</nro>
+                        <xBairro>Floresta</xBairro>
+                    </end>
+                    <fone>5133445566</fone>
+                    <email>filialpoa@bentoesilvana.com.br</email>
+                </dest>
+                <interm>
+                    <CNPJ>44555666000177</CNPJ>
+                    <IM>654321</IM>
+                    <xNome>Plataforma Intermediação Digital Ltda</xNome>
+                    <end>
+                        <endNac>
+                            <cMun>3550308</cMun>
+                            <CEP>01310100</CEP>
+                        </endNac>
+                        <xLgr>Avenida Paulista</xLgr>
+                        <nro>2000</nro>
+                        <xBairro>Bela Vista</xBairro>
+                    </end>
+                    <fone>1133334444</fone>
+                    <email>contato@plataformaintermediacao.com.br</email>
+                </interm>
+                <serv>
+                    <locPrest>
+                        <cLocPrestacao>4314902</cLocPrestacao>
+                    </locPrest>
+                    <cServ>
+                        <cTribNac>070201</cTribNac>
+                        <cNBS>101011100</cNBS>
+                        <cAtvSN>13</cAtvSN>
+                        <xDescServ>Execução, por empreitada global, das obras de reforma e ampliação do pavilhão industrial localizado na Rua Voluntários da Pátria, 1500, bairro Floresta, em Porto Alegre, compreendendo: demolição de alvenarias internas e remoção de entulho; fundações em estacas e blocos de coroamento para a área ampliada; estrutura em concreto armado com pilares, vigas e laje pré-moldada; fechamento em alvenaria de blocos cerâmicos com reboco e pintura acrílica; cobertura em telhas metálicas termoacústicas sobre estrutura de aço galvanizado; instalações elétricas de baixa tensão com quadros de distribuição, eletrocalhas e iluminação em LED; instalações hidrossanitárias e de prevenção contra incêndio conforme projeto aprovado; piso industrial em concreto polido com juntas serradas; esquadrias de alumínio e portões de enrolar automatizados; pavimentação do pátio de manobras em blocos intertravados; limpeza final e entrega da obra. Medição nº 4, referente aos serviços executados no período de 1º a 31 de dezembro de 2026, conforme cronograma físico-financeiro anexo ao contrato de empreitada nº 2026/118 e boletim de medição aprovado pela fiscalização da contratante, com o respectivo relatório fotográfico de avanço da obra.</xDescServ>
+                    </cServ>
+                    <obra>
+                        <inscImobFisc>IPTU-778899</inscImobFisc>
+                        <end>
+                            <CEP>90230010</CEP>
+                            <xLgr>Rua Voluntários da Pátria</xLgr>
+                            <nro>1500</nro>
+                            <xBairro>Floresta</xBairro>
+                        </end>
+                    </obra>
+                    <infoCompl>
+                        <idDocTec>ART-RS-12345678</idDocTec>
+                        <docRef>Contrato 2026/118</docRef>
+                        <xPed>PED-2026-118</xPed>
+                        <gItemPed>
+                            <xItemPed>4</xItemPed>
+                            <xItemPed>5</xItemPed>
+                        </gItemPed>
+                        <xInfComp>Pagamento em 30 dias contados da aprovação do boletim de medição, mediante depósito na conta indicada no contrato de empreitada. A retenção contratual de 5% será liberada após o termo de recebimento definitivo da obra. Os materiais aplicados e as subempreitadas já tributadas foram deduzidos da base de cálculo do ISSQN na forma da legislação do município de Porto Alegre, conforme o mapa de deduções entregue com esta nota. A contratada declara que os empregados alocados na obra estão registrados e que os encargos trabalhistas e previdenciários do período foram recolhidos, conforme as guias anexas ao boletim de medição. As anotações de responsabilidade técnica de execução e de projeto estão registradas no conselho profissional e disponíveis no canteiro de obras. O diário de obras do período, com os registros de efetivo, de equipamentos e de condições climáticas, foi assinado pelos responsáveis técnicos das duas partes. Os resíduos de demolição foram destinados a aterro licenciado, com os manifestos de transporte arquivados na administração da obra. Os ensaios de resistência do concreto das fundações e dos pilares da área ampliada atingiram a resistência de projeto, conforme os laudos do laboratório contratado. Eventuais serviços extraordinários solicitados pela contratante serão objeto de termo aditivo e de medição específica, não integrando o valor desta nota. A garantia dos serviços executados segue os prazos do contrato e do Código Civil, contados do recebimento definitivo. O seguro de risco de engenharia permanece vigente até a entrega da obra, com a contratante como beneficiária. A próxima medição está prevista para o último dia útil de janeiro de 2027, abrangendo a cobertura metálica e o início das instalações elétricas. Dúvidas sobre esta nota podem ser encaminhadas ao setor fiscal da contratada pelos contatos informados no cabeçalho do documento.</xInfComp>
+                    </infoCompl>
+                </serv>
+                <valores>
+                    <vServPrest>
+                        <vServ>20000.00</vServ>
+                    </vServPrest>
+                    <vDescCondIncond>
+                        <vDescIncond>500.00</vDescIncond>
+                        <vDescCond>200.00</vDescCond>
+                    </vDescCondIncond>
+                    <vAjusteBC>
+                        <pAjusteBCISSQN>30.00</pAjusteBCISSQN>
+                    </vAjusteBC>
+                    <trib>
+                        <tribMun>
+                            <tribISSQN>1</tribISSQN>
+                            <tpRetISSQN>1</tpRetISSQN>
+                        </tribMun>
+                        <tribFed>
+                            <vRetCP>1100.00</vRetCP>
+                        </tribFed>
+                        <totTrib>
+                            <pTotTrib>
+                                <pTotTribFed>13.45</pTotTribFed>
+                                <pTotTribEst>0.00</pTotTribEst>
+                                <pTotTribMun>3.00</pTotTribMun>
+                            </pTotTrib>
+                        </totTrib>
+                    </trib>
+                </valores>
+                <IBSCBS>
+                    <cIndOp>020101</cIndOp>
+                    <imovel>
+                        <cMun>4314902</cMun>
+                        <gUnidImob>
+                            <inscImobFisc>IPTU-778899</inscImobFisc>
+                            <cCIB>1A2B3C4D</cCIB>
+                        </gUnidImob>
+                        <gUnidImob>
+                            <inscImobFisc>IPTU-112233</inscImobFisc>
+                            <end>
+                                <CEP>90230011</CEP>
+                                <xLgr>Rua Voluntários da Pátria</xLgr>
+                                <nro>1520</nro>
+                                <xBairro>Floresta</xBairro>
+                            </end>
+                        </gUnidImob>
+                    </imovel>
+                    <valores>
+                        <trib>
+                            <CST>000</CST>
+                            <cClassTrib>000001</cClassTrib>
+                        </trib>
+                    </valores>
+                </IBSCBS>
+            </infDPS>
+        </DPS>
+    </infNFSe>
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:SignedInfo>
+            <ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+            <ds:SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"/>
+            <ds:Reference URI="#NFS43149022211444777000161000000000090027010000009005">
+                <ds:Transforms>
+                    <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+                    <ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+                </ds:Transforms>
+                <ds:DigestMethod Algorithm="http://www.w3.org/2000/09/xmldsig#sha1"/>
+                <ds:DigestValue>AAAAAAAAAAAAAAAAAAAAAAAAAAA=</ds:DigestValue>
+            </ds:Reference>
+        </ds:SignedInfo>
+        <ds:SignatureValue>AAAA</ds:SignatureValue>
+        <ds:KeyInfo>
+            <ds:X509Data>
+                <ds:X509Certificate>AAAA</ds:X509Certificate>
+            </ds:X509Data>
+        </ds:KeyInfo>
+    </ds:Signature>
+</NFSe>

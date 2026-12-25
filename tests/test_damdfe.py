@@ -69,6 +69,12 @@ def test_damdfe_aereo_contingencia(tmp_path, load_damdfe):
     assert_pdf_equal(damdfe, pdf_path, tmp_path)
 
 
+def test_damdfe_regime_especial_nff(tmp_path, load_damdfe):
+    damdfe = load_damdfe("mdf-e_test_regime_especial_nff.xml")
+    pdf_path = get_pdf_output_path("damdfe", "damdfe_regime_especial_nff")
+    assert_pdf_equal(damdfe, pdf_path, tmp_path)
+
+
 def test_damdfe_default_ferroviario(tmp_path, load_damdfe):
     damdfe = load_damdfe("mdf-e_test_ferroviario.xml")
     pdf_path = get_pdf_output_path("damdfe", "damdfe_ferroviario")

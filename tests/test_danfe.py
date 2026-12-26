@@ -321,7 +321,8 @@ def test_danfe_rtc(tmp_path, load_danfe):
     """
     Layout of NT 2026.010: CRT in the header, IBS/CBS/IS totals, optional
     FCP/DIFAL and single-phase totals, ISSQN, item taxes (regular and
-    effective rates, IS, IPI, exempt and service items) and QR Code.
+    effective rates, IS, IPI, single-phase, exempt and service items) and QR
+    Code.
     """
     danfe = load_danfe("nfe_rtc.xml")
     pdf_path = get_pdf_output_path("danfe", "danfe_rtc")
@@ -442,14 +443,165 @@ def test_danfe_rtc_item_taxes(load_danfe):
         ],
         [LabeledValue("CBS", "1,90"), LabeledValue("IS", "48,00")],
     )
-    # single-phase ICMS and IBS/CBS, then an exempt item: nothing to print
-    for product in products[2:4]:
-        assert product.tax_bases == []
-        assert product.tax_rates == ([], [])
-        assert product.tax_values == ([], [])
+    # single-phase IBS/CBS, ad rem: the base is a quantity and the rate an
+    # amount per unit, with no "%"; its single-phase ICMS has nothing to print
+    assert products[2].tax_bases == [LabeledValue("IBS / CBS", "500,0000")]
+    assert products[2].tax_rates == (
+        [LabeledValue("IBS", "0,005")],
+        [LabeledValue("CBS", "0,045")],
+    )
+    assert products[2].tax_values == (
+        [LabeledValue("IBS", "2,50")],
+        [LabeledValue("CBS", "22,50")],
+    )
+    # exempt item: nothing to print
+    assert products[3].tax_bases == []
+    assert products[3].tax_rates == ([], [])
+    assert products[3].tax_values == ([], [])
     assert plain_spaces(products[3].fiscal_ids) == "[NCM 49019900] [cClassTrib 410001]"
     # service item: no ICMS group, so no CST
     assert products[4].cst_cfop == [LabeledValue("CFOP", "6933")]
+
+
+def test_danfe_rtc_2027(tmp_path, load_xml):
+    """
+    NF-e issued in 2027 with the cases of version 1.10 of NT 2026.010:
+    single-phase IBS/CBS (ad rem with withholding, withheld before and ad
+    valorem), IS with percentage and specific rates, and vNFTot as the total
+    of the note.
+    """
+    danfe = Danfe(xml=load_xml("danfe/nfe_rtc_2027.xml"))
+    pdf_path = get_pdf_output_path("danfe", "danfe_rtc_2027")
+    assert_pdf_equal(danfe, pdf_path, tmp_path)
+
+
+def test_danfe_rtc_2027_item_taxes(load_xml):
+    products = Danfe(xml=load_xml("danfe/nfe_rtc_2027.xml")).products
+    regular, ad_rem, withheld, ad_valorem, is_both_rates, is_specific = products
+
+    assert regular.tax_rates == (
+        [
+            LabeledValue("ICMS", "12,00%"),
+            LabeledValue("IBS UF", "0,05%"),
+            LabeledValue("IBS MUN", "0,05%"),
+        ],
+        [LabeledValue("CBS", "8,80%")],
+    )
+
+    # Single-phase IBS/CBS, ad rem: the base is a quantity and the rate an
+    # amount per unit, with no "%". The tax subject to withholding
+    # (gMonoReten) has its own lines, and IBS and CBS share the line of the
+    # base when it is the same.
+    assert ad_rem.tax_bases == [
+        LabeledValue("IBS / CBS", "500,0000"),
+        LabeledValue("IBS / CBS RETEN", "500,0000"),
+    ]
+    assert ad_rem.tax_rates == (
+        [LabeledValue("IBS", "0,005"), LabeledValue("IBS RETEN", "0,001")],
+        [LabeledValue("CBS", "0,045"), LabeledValue("CBS RETEN", "0,009")],
+    )
+    assert ad_rem.tax_values == (
+        [LabeledValue("IBS", "2,50"), LabeledValue("IBS RETEN", "0,50")],
+        [LabeledValue("CBS", "22,50"), LabeledValue("CBS RETEN", "4,50")],
+    )
+
+    # tax withheld before (gMonoRet): only the value, no base or rate
+    assert withheld.tax_bases == []
+    assert withheld.tax_rates == ([], [])
+    assert withheld.tax_values == (
+        [LabeledValue("IBS RETIDO", "1,20")],
+        [LabeledValue("CBS RETIDO", "10,80")],
+    )
+
+    # single-phase ad valorem: the base is an amount and the rates are
+    # percentages, with the IBS split in UF and Município
+    assert ad_valorem.tax_bases == [
+        LabeledValue("ICMS", "1.000,00"),
+        LabeledValue("IBS / CBS", "1.000,00"),
+        LabeledValue("IBS / CBS RETEN", "400,00"),
+    ]
+    assert ad_valorem.tax_rates == (
+        [
+            LabeledValue("ICMS", "12,00%"),
+            LabeledValue("IBS UF", "0,05%"),
+            LabeledValue("IBS MUN", "0,05%"),
+            LabeledValue("IBS RETEN", "0,10%"),
+        ],
+        [LabeledValue("CBS", "8,80%"), LabeledValue("CBS RETEN", "8,80%")],
+    )
+    assert ad_valorem.tax_values == (
+        [
+            LabeledValue("ICMS", "120,00"),
+            LabeledValue("IBS UF", "0,50"),
+            LabeledValue("IBS MUN", "0,50"),
+            LabeledValue("IBS RETEN", "0,40"),
+        ],
+        [LabeledValue("CBS", "88,00"), LabeledValue("CBS RETEN", "35,20")],
+    )
+
+    # IS with both rates: the specific one (ad rem) is printed with its
+    # taxable unit, apart from the percentage, and its base is the taxable
+    # quantity. vIS is the total of both, printed once.
+    assert is_both_rates.tax_bases[2:] == [
+        LabeledValue("IS", "1.000,00"),
+        LabeledValue("IS", "200,0000 MACO"),
+    ]
+    assert is_both_rates.tax_rates[1] == [
+        LabeledValue("CBS", "8,80%"),
+        LabeledValue("IS", "10,00%"),
+        LabeledValue("IS", "1,50/MACO"),
+    ]
+    assert is_both_rates.tax_values[1] == [
+        LabeledValue("CBS", "123,20"),
+        LabeledValue("IS", "400,00"),
+        LabeledValue("", ""),
+    ]
+
+    # vBCIS and pIS are mandatory in the XML: zero beside a specific rate,
+    # there is no ad valorem taxation to print
+    assert is_specific.tax_bases[2:] == [LabeledValue("IS", "42,0000 LITRO")]
+    assert is_specific.tax_rates[1] == [
+        LabeledValue("CBS", "8,80%"),
+        LabeledValue("IS", "0,25/LITRO"),
+    ]
+    assert is_specific.tax_values[1] == [
+        LabeledValue("CBS", "43,16"),
+        LabeledValue("IS", "10,50"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "v_nf_tot, total",
+    [
+        ("<vNFTot>7785.62</vNFTot>", "7.785,62"),
+        # vNFTot is optional: without it, vNF
+        ("", "7.030,00"),
+        # zero is informed, not absent
+        ("<vNFTot>0.00</vNFTot>", "0,00"),
+    ],
+)
+def test_danfe_note_total(load_xml, v_nf_tot, total):
+    """
+    VALOR TOTAL DA NOTA is vNFTot when it is informed (NT 2026.010 v1.10,
+    item 4.11), in the totals and in the receipt.
+    """
+    xml = load_xml("danfe/nfe_rtc_2027.xml")
+    xml = xml.replace("<vNFTot>7785.62</vNFTot>", v_nf_tot)
+    danfe = Danfe(xml=xml)
+    assert ("VALOR TOTAL DA NOTA", total) in danfe._get_note_totals_lines()[1]
+    assert f"VALOR TOTAL: {total} " in danfe._get_receipt_text()
+
+
+def test_danfe_rtc_out_of_schema(tmp_path, load_danfe):
+    """
+    XML that does not follow the current schema, but still has to be printed:
+    gIBSCBSMono with the structure used until PL_010e, gIBSCBSMono with the
+    IBS only and the specific rate of the IS without the taxable unit and
+    quantity. Without vNFTot, the total of the note is vNF.
+    """
+    danfe = load_danfe("nfe_rtc_fora_do_schema.xml")
+    pdf_path = get_pdf_output_path("danfe", "danfe_rtc_fora_do_schema")
+    assert_pdf_equal(danfe, pdf_path, tmp_path)
 
 
 def product_row_cells(danfe, product, description_width=None):

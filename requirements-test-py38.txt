@@ -1,0 +1,10 @@
+# Pins para o job de Python 3.8 do CI (branch hack/py38-support).
+# fpdf2>=2.8.5 exige Python>=3.10 (usa typing.ParamSpec), então aqui fica
+# preso na última faixa que ainda suporta 3.8. Os PDFs de referência em
+# tests/generated/ foram regerados com estas versões; não misture com os
+# pins de requirements-test.txt (usados pelos jobs 3.10+).
+fpdf2==2.8.3
+phonenumbers==9.0.45
+python-barcode==0.16.0
+qrcode==7.4.2
+pillow==10.4.0

@@ -72,7 +72,9 @@ class DaCCe(xFPDF):
         self.cell(w=110, h=4, text="(Carta de Correção Eletrônica)", align="C")
 
         self.set_font("Helvetica", "", 8)
-        event_id = (inf_event.attrib.get("Id") or "").removeprefix("ID")
+        event_id = inf_event.attrib.get("Id") or ""
+        if event_id.startswith("ID"):
+            event_id = event_id[len("ID") :]
         self.text(x=92, y=26, text=f"ID do Evento: {event_id}")
 
         n_seq = get_tag_text(node=inf_event, url=URL, tag="nSeqEvento")

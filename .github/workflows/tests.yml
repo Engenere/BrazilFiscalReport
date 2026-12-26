@@ -9,16 +9,19 @@ on:
 jobs:
   tests:
     name: ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {name: "Python 3.10", python: "3.10", os: "ubuntu"}
-          - {name: "Python 3.11", python: "3.11", os: "ubuntu"}
-          - {name: "Python 3.12", python: "3.12", os: "ubuntu"}
-          - {name: "Python 3.13", python: "3.13", os: "ubuntu"}
-          - {name: "Python 3.14", python: "3.14", os: "ubuntu"}
+          # ubuntu-latest (26.04) não tem build hospedado de 3.8; ubuntu-22.04
+          # ainda tem, então o job de 3.8 fica preso nela.
+          - {name: "Python 3.8", python: "3.8", os: "ubuntu-22.04", requirements: "requirements-test-py38.txt", golden_dir: "generated_py38"}
+          - {name: "Python 3.10", python: "3.10", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
+          - {name: "Python 3.11", python: "3.11", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
+          - {name: "Python 3.12", python: "3.12", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
+          - {name: "Python 3.13", python: "3.13", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
+          - {name: "Python 3.14", python: "3.14", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.python }}
@@ -30,8 +33,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip setuptools
-          python -m pip install -r requirements-test.txt pytest pytest-cov click PyYAML
+          python -m pip install -r ${{ matrix.requirements }} pytest pytest-cov click PyYAML
       - name: Test
+        env:
+          BFR_GOLDEN_DIR: ${{ matrix.golden_dir }}
         run: |
           pytest --cov=./brazilfiscalreport --cov-report=xml --cov-branch --doctest-glob="docs/*.md"
       - name: Upload coverage reports to Codecov

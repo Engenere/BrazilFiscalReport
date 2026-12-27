@@ -1,0 +1,58 @@
+name: Release
+
+# O merge do bump de versão na main é o lançamento: cria a tag e o release
+# e publica no PyPI. Não faz nada se a versão já tiver tag.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'brazilfiscalreport/__init__.py'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read version and look for its tag
+        id: version
+        run: |
+          version=$(sed -nE 's/^__version__ = "([^"]+)"$/\1/p' brazilfiscalreport/__init__.py)
+          if [ -z "$version" ]; then
+            echo "::error::__version__ não encontrado"
+            exit 1
+          fi
+          tags=$(git ls-remote --tags origin "refs/tags/v$version")
+          if [ -z "$tags" ]; then new=true; else new=false; fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "v$version, new=$new"
+
+  tests:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    uses: ./.github/workflows/tests.yml
+    secrets: inherit
+
+  release:
+    needs: [check, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.check.outputs.tag }}
+    steps:
+      - name: Create tag and GitHub release
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+      # Um release criado com o GITHUB_TOKEN não dispara o "on: release" do
+      # publish.yml, por isso a publicação é chamada aqui.
+      - name: Publish to PyPI
+        run: gh workflow run publish.yml --ref "$TAG"

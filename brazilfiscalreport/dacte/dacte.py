@@ -31,6 +31,7 @@ from .dacte_conf import (
     TP_CODIGO_MEDIDA,
     TP_CODIGO_MEDIDA_REDUZIDO,
     TP_CTE,
+    TP_DOC_OUTROS,
     TP_FERROV_EMITENTE,
     TP_ICMS,
     TP_MANUSEIO,
@@ -52,6 +53,20 @@ def extract_text(node: Element, tag: str) -> str:
 def _extract_cnpj_cpf(node: Element) -> str:
     """CNPJ formatado de `node` ou, para pessoa física, o CPF."""
     return format_cpf_cnpj(extract_text(node, "CNPJ") or extract_text(node, "CPF"))
+
+
+def _read_origin_document(doc: Element, rem: Element) -> tuple:
+    """Lê um filho de infDoc: (tipo, CNPJ/chave, série/número do documento)."""
+    if doc.tag == f"{NS}infNF":
+        # Nota em papel: não tem chave, identifica-se pelo emitente (remetente).
+        number = f"{extract_text(doc, 'serie')}/{extract_text(doc, 'nDoc')}"
+        return "NF", _extract_cnpj_cpf(rem), number
+    if doc.tag == f"{NS}infOutros":
+        kind = TP_DOC_OUTROS.get(extract_text(doc, "tpDoc"), "OUTROS")
+        return kind, extract_text(doc, "descOutros"), extract_text(doc, "nDoc")
+    key = extract_text(doc, "chave")
+    kind = "DCE" if doc.tag == f"{NS}infDCe" else "NFE"
+    return kind, key, f"{key[22:25]}/{key[25:34]}"
 
 
 def _direct_text(node: Element, *path: str) -> str:
@@ -173,9 +188,8 @@ class Dacte(xFPDF):
 
         self.inf_doc_list = []
         if self.inf_doc is not None:
-            for chave in self.inf_doc:
-                self.chave = extract_text(chave, "chave")
-                self.inf_doc_list.append(self.chave)
+            for doc in self.inf_doc:
+                self.inf_doc_list.append(_read_origin_document(doc, self.rem))
 
         self.comp_list = []
         for comp in self.v_prest.findall(f"{URL}Comp"):
@@ -1636,7 +1650,7 @@ class Dacte(xFPDF):
         current_line_right = 0
         in_right_block = False
 
-        for index, chave in enumerate(self.inf_doc_list):
+        for index, (doc_type, doc_id, doc_number) in enumerate(self.inf_doc_list):
             self.page_lines = index
             if self.page_lines >= self.max_lines_per_page:
                 break
@@ -1655,18 +1669,14 @@ class Dacte(xFPDF):
 
             self.set_xy(x_start, y_offset)
             self.set_font(self.default_font, "B", 6)
-            self.multi_cell(w=half_col_width, h=4, text="NFE", align="L")
+            self.multi_cell(w=half_col_width, h=4, text=doc_type, align="L")
 
             self.set_xy(x_start + half_col_width - 20, y_offset)
-            self.multi_cell(w=half_col_width + 23, h=4, text=chave, align="L")
-
-            key_nfe_1 = chave[22:25]
-            key_nfe_2 = chave[25:34]
-            key_nfe_format = f"{key_nfe_1}/{key_nfe_2}"
+            self.multi_cell(w=half_col_width + 23, h=4, text=doc_id, align="L")
 
             self.set_font(self.default_font, "B", 6)
             self.set_xy(x_start + 2 * half_col_width + 3, y_offset)
-            self.multi_cell(w=half_col_width, h=4, text=key_nfe_format, align="L")
+            self.multi_cell(w=half_col_width, h=4, text=doc_number, align="L")
 
             y_offset += 3
             if in_right_block:
@@ -2685,7 +2695,7 @@ class Dacte(xFPDF):
                 w=half_col_width, h=0, text="SÉRIE/NRO. DOCUMENTO", align="L"
             )
 
-            for i, chave in enumerate(self.inf_doc_list):
+            for i, (doc_type, doc_id, doc_number) in enumerate(self.inf_doc_list):
                 if i < self.page_lines:
                     continue
 
@@ -2703,21 +2713,19 @@ class Dacte(xFPDF):
 
                 self.set_xy(x_start, y_offset)
                 self.set_font(self.default_font, "B", 6)
-                self.multi_cell(w=half_col_width, h=line_height, text="NFE", align="L")
+                self.multi_cell(
+                    w=half_col_width, h=line_height, text=doc_type, align="L"
+                )
 
                 self.set_xy(x_start + half_col_width - 20, y_offset)
                 self.multi_cell(
-                    w=half_col_width + 23, h=line_height, text=chave, align="L"
+                    w=half_col_width + 23, h=line_height, text=doc_id, align="L"
                 )
-
-                key_nfe_1 = chave[22:25]
-                key_nfe_2 = chave[25:34]
-                key_nfe_format = f"{key_nfe_1}/{key_nfe_2}"
 
                 self.set_font(self.default_font, "B", 6)
                 self.set_xy(x_start + 2 * half_col_width + 5, y_offset)
                 self.multi_cell(
-                    w=half_col_width, h=line_height, text=key_nfe_format, align="L"
+                    w=half_col_width, h=line_height, text=doc_number, align="L"
                 )
 
                 y_offset += line_height

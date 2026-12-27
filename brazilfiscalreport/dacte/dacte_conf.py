@@ -50,6 +50,15 @@ TP_CODIGO_MEDIDA_REDUZIDO = {
     "05": "MMBTU",
 }
 
+# tpDoc de infDoc/infOutros
+TP_DOC_OUTROS = {
+    "00": "DECLARAÇÃO",
+    "10": "DUTOVIÁRIO",
+    "59": "CF-E SAT",
+    "65": "NFC-E",
+    "99": "OUTROS",
+}
+
 TP_MANUSEIO = {
     "01": "Certificado do expedidor para embarque de animal vivo",
     "02": "Artigo perigoso conforme Declaração do Expedidor anexa",

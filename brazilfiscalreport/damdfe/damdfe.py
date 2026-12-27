@@ -814,6 +814,10 @@ class Damdfe(xFPDF):
 
         cep = format_cep(extract_text(self.emit, "CEP"))
         fone = format_phone(extract_text(self.emit, "fone"))
+        # O emitente pode ser pessoa física (CPF no lugar do CNPJ)
+        emit_cnpj = extract_text(self.emit, "CNPJ")
+        emit_id_label = "CNPJ" if emit_cnpj else "CPF"
+        emit_id = format_cpf_cnpj(emit_cnpj or extract_text(self.emit, "CPF"))
         emit_info = (
             f"{extract_text(self.emit, 'xNome')}\n"
             f"{extract_text(self.emit, 'xLgr')} "
@@ -822,7 +826,7 @@ class Damdfe(xFPDF):
             f"{cep}\n"
             f"{extract_text(self.emit, 'xMun')} - "
             f"{extract_text(self.emit, 'UF')}\n"
-            f"CNPJ:{format_cpf_cnpj(extract_text(self.emit, 'CNPJ'))} "
+            f"{emit_id_label}:{emit_id} "
             f"IE:{extract_text(self.emit, 'IE')}\n"
             f"RNTRC:{extract_text(self.inf_modal, 'RNTRC')} "
             f"TELEFONE:{fone}"

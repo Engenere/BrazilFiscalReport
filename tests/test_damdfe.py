@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from brazilfiscalreport.damdfe import (
@@ -113,3 +115,16 @@ def test_damdfe_vale_pedagio_cpf(tmp_path, load_damdfe):
     assert damdfe.cnpj_pag == "98765432100"
     pdf_path = get_pdf_output_path("damdfe", "damdfe_vale_pedagio_cpf")
     assert_pdf_equal(damdfe, pdf_path, tmp_path)
+
+
+def test_damdfe_emitente_pessoa_fisica(load_xml):
+    # A self-employed carrier or a rural producer issues the MDF-e with a CPF.
+    xml, replaced = re.subn(
+        r"(<emit>\s*)<CNPJ>\w+</CNPJ>",
+        r"\g<1><CPF>52998224725</CPF>",
+        load_xml("damdfe/mdf-e_test_1.xml"),
+    )
+    assert replaced == 1
+    damdfe = Damdfe(xml=xml)
+    damdfe.set_compression(False)
+    assert b"CPF:529.982.247-25 IE:" in damdfe.output()

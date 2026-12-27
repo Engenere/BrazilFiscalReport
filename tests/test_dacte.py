@@ -8,6 +8,7 @@ from brazilfiscalreport.dacte import (
     Margins,
     ReceiptPosition,
 )
+from brazilfiscalreport.dacte.dacte import _split_obs
 from tests.conftest import assert_pdf_equal, get_pdf_output_path
 
 
@@ -58,9 +59,8 @@ def test_dacte_multi_pages(tmp_path, load_dacte):
 def test_dacte_obs_nao_parte_palavra_entre_paginas(load_xml):
     """O quadro OBSERVAÇÕES não corta uma palavra ao passar para a 2ª página.
 
-    O texto era partido em 350 caracteres fixos e saía "... exemplo 2 - S" em
-    uma página e "eguradora: ..." na outra. O corte passa a cair no último
-    espaço dentro do limite, sem perder nem repetir caractere.
+    O corte cai no último espaço do que cabe no quadro, sem perder nem repetir
+    caractere.
     """
     # Sem xObs, para o limite cair no meio de uma palavra das ObsCont.
     xml = re.sub(
@@ -72,11 +72,10 @@ def test_dacte_obs_nao_parte_palavra_entre_paginas(load_xml):
     dacte = Dacte(xml=xml)
     obs = " ".join(dacte.obs_dacte_list)
     resto = dacte.remaining_text
-    assert resto.startswith("Seguradora: 12345678901234")
+    assert resto.startswith("12345678901234 ")
     assert obs.endswith(" " + resto)
     inicio = obs[: -len(resto) - 1]
-    assert inicio.endswith("exemplo 2 -")
-    assert len(inicio) <= 350
+    assert inicio.endswith("exemplo 2 - Seguradora:")
 
 
 @pytest.mark.parametrize(
@@ -90,16 +89,20 @@ def test_dacte_obs_nao_parte_palavra_entre_paginas(load_xml):
     ],
     ids=["cabe", "palavra_ate_o_limite", "espaco_antes", "espaco_depois", "sem_espaco"],
 )
-def test_dacte_obs_ponto_de_corte(load_xml, texto, resto):
-    """Corte no último espaço até 350 caracteres; sem espaço, corte em 350."""
-    xml = re.sub(
-        r"<compl>.*?</compl>",
-        f'<compl><ObsCont xCampo="1"><xTexto>{texto}</xTexto></ObsCont></compl>',
-        load_xml("dacte/dacte_test_multi_pages.xml"),
-        flags=re.S,
-    )
-    dacte = Dacte(xml=xml)
-    assert dacte.remaining_text == resto
+def test_dacte_obs_ponto_de_corte(texto, resto):
+    """Corte no último espaço até o limite; sem espaço, corte no limite."""
+    assert _split_obs(texto, 350)[1] == resto
+
+
+def test_dacte_obs_maiusculas(tmp_path, load_dacte):
+    """Observação em maiúsculas não passa por cima do quadro do modal.
+
+    O corte era em 350 caracteres, que em maiúsculas ocupam três linhas; o
+    quadro comporta duas.
+    """
+    dacte = load_dacte("dacte_obs_maiusculas.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_obs_maiusculas")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
 
 
 def test_dacte_default_logo(tmp_path, load_dacte, logo_path):

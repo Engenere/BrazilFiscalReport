@@ -4,6 +4,7 @@ import re
 import textwrap
 import warnings
 import xml.etree.ElementTree as ET
+from bisect import bisect_right
 from io import BytesIO
 from xml.etree.ElementTree import Element
 
@@ -40,6 +41,9 @@ from .dacte_conf import (
     TP_TRAFICO,
     URL,
 )
+
+# Linhas que cabem no quadro OBSERVAÇÕES antes do quadro do modal.
+OBS_MAX_LINES = 2
 
 
 def extract_text(node: Element, tag: str) -> str:
@@ -1675,14 +1679,15 @@ class Dacte(xFPDF):
 
         self.set_font(self.default_font, "", 7)
         text_width = page_width - 0.1 * x_margin
-        max_characters = 350
         combined_obs = " ".join(self.obs_dacte_list)
         section_start_y = self.draw_section(section_start_y, 18, "OBSERVAÇÕES")
         initial_y = section_start_y - 15
 
         self.set_xy(x_margin, initial_y)
-        text_to_draw, self.remaining_text = _split_obs(combined_obs, max_characters)
-        self.text_exceeds_limit = len(combined_obs) > max_characters
+        text_to_draw, self.remaining_text = _split_obs(
+            combined_obs, self._obs_limit(combined_obs, text_width)
+        )
+        self.text_exceeds_limit = bool(self.remaining_text)
 
         self.multi_cell(w=text_width, h=3, text=text_to_draw, align="L")
         calculated_height = self.get_y() - initial_y
@@ -1690,6 +1695,22 @@ class Dacte(xFPDF):
         rectangle_height = max(calculated_height, 10)
         self.set_xy(x_margin, initial_y)
         self.rect(x=x_margin, y=initial_y, w=text_width, h=rectangle_height)
+
+    def _obs_limit(self, text, width):
+        """Quantos caracteres de `text` cabem nas linhas do quadro OBSERVAÇÕES.
+
+        Medido com a fonte corrente: em maiúsculas cabem bem menos caracteres
+        por linha, e um limite fixo passava por cima do quadro do modal.
+        """
+
+        def line_count(size):
+            lines = self.multi_cell(
+                w=width, h=3, text=text[:size], align="L", dry_run=True, output="LINES"
+            )
+            return len(lines)
+
+        sizes = range(1, len(text) + 1)
+        return bisect_right(sizes, OBS_MAX_LINES, key=line_count)
 
     def draw_aereo_info(self, config):
         x_margin = self.l_margin

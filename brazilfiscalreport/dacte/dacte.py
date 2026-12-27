@@ -4,7 +4,6 @@ import re
 import textwrap
 import warnings
 import xml.etree.ElementTree as ET
-from bisect import bisect_right
 from io import BytesIO
 from xml.etree.ElementTree import Element
 
@@ -62,20 +61,6 @@ def _direct_text(node: Element, *path: str) -> str:
 
 def _format_amount(raw: str) -> str:
     return format_number(raw, precision=2) if raw else ""
-
-
-def _split_obs(text: str, limit: int) -> tuple:
-    """Divide `text` em (início, resto), com o início em até `limit` caracteres.
-
-    O corte cai no último espaço dentro do limite, para não partir uma palavra.
-    Sem espaço no limite (palavra maior que `limit`), o corte é feito em `limit`.
-    """
-    if len(text) <= limit:
-        return text, ""
-    head = text[: text.rfind(" ", 0, limit + 1) + 1].rstrip()
-    if not head:
-        return text[:limit], text[limit:]
-    return head, text[len(head) :].lstrip()
 
 
 def read_ibs_cbs(ibscbs: Element) -> dict:
@@ -1684,9 +1669,17 @@ class Dacte(xFPDF):
         initial_y = section_start_y - 15
 
         self.set_xy(x_margin, initial_y)
-        text_to_draw, self.remaining_text = _split_obs(
-            combined_obs, self._obs_limit(combined_obs, text_width)
+        # Medido em linhas, e não em caracteres: em maiúsculas cabem bem menos.
+        lines = self.multi_cell(
+            w=text_width,
+            h=3,
+            text=combined_obs,
+            align="L",
+            dry_run=True,
+            output="LINES",
         )
+        text_to_draw = "\n".join(lines[:OBS_MAX_LINES])
+        self.remaining_text = " ".join(lines[OBS_MAX_LINES:])
         self.text_exceeds_limit = bool(self.remaining_text)
 
         self.multi_cell(w=text_width, h=3, text=text_to_draw, align="L")
@@ -1695,22 +1688,6 @@ class Dacte(xFPDF):
         rectangle_height = max(calculated_height, 10)
         self.set_xy(x_margin, initial_y)
         self.rect(x=x_margin, y=initial_y, w=text_width, h=rectangle_height)
-
-    def _obs_limit(self, text, width):
-        """Quantos caracteres de `text` cabem nas linhas do quadro OBSERVAÇÕES.
-
-        Medido com a fonte corrente: em maiúsculas cabem bem menos caracteres
-        por linha, e um limite fixo passava por cima do quadro do modal.
-        """
-
-        def line_count(size):
-            lines = self.multi_cell(
-                w=width, h=3, text=text[:size], align="L", dry_run=True, output="LINES"
-            )
-            return len(lines)
-
-        sizes = range(1, len(text) + 1)
-        return bisect_right(sizes, OBS_MAX_LINES, key=line_count)
 
     def draw_aereo_info(self, config):
         x_margin = self.l_margin

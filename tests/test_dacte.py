@@ -8,7 +8,6 @@ from brazilfiscalreport.dacte import (
     Margins,
     ReceiptPosition,
 )
-from brazilfiscalreport.dacte.dacte import _split_obs
 from tests.conftest import assert_pdf_equal, get_pdf_output_path
 
 
@@ -76,22 +75,6 @@ def test_dacte_obs_nao_parte_palavra_entre_paginas(load_xml):
     assert obs.endswith(" " + resto)
     inicio = obs[: -len(resto) - 1]
     assert inicio.endswith("exemplo 2 - Seguradora:")
-
-
-@pytest.mark.parametrize(
-    "texto, resto",
-    [
-        ("A" * 350, ""),
-        ("A" * 350 + " B", "B"),
-        ("A" * 349 + " BBBBB", "BBBBB"),
-        ("A" * 351 + " B", "A B"),
-        ("A" * 400, "A" * 50),
-    ],
-    ids=["cabe", "palavra_ate_o_limite", "espaco_antes", "espaco_depois", "sem_espaco"],
-)
-def test_dacte_obs_ponto_de_corte(texto, resto):
-    """Corte no último espaço até o limite; sem espaço, corte no limite."""
-    assert _split_obs(texto, 350)[1] == resto
 
 
 def test_dacte_obs_maiusculas(tmp_path, load_dacte):

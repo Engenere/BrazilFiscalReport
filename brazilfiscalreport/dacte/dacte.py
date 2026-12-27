@@ -158,7 +158,11 @@ class Dacte(xFPDF):
         self.obs_dacte_list = []
         if self.compl is not None:
             for obs in self.compl:
-                self.x_texto = extract_text(obs, "xTexto")
+                # xObs traz o texto direto na tag; ObsCont e ObsFisco, em xTexto.
+                if obs.tag == f"{NS}xObs":
+                    self.x_texto = obs.text or ""
+                else:
+                    self.x_texto = extract_text(obs, "xTexto")
                 self.x_texto = " ".join(
                     re.split(r"\s+", self.x_texto.strip(), flags=re.UNICODE)
                 )
@@ -1380,7 +1384,6 @@ class Dacte(xFPDF):
         )
         self.p_red_bc = format_number(extract_text(self.icms, "pRedBC"), precision=2)
         self.rntrc = extract_text(self.inf_modal, "RNTRC")
-        self.x_obs = extract_text(self.compl, "compl")
         self.v_tpprest = format_number(
             extract_text(self.v_prest, "vTPrest"), precision=2
         )

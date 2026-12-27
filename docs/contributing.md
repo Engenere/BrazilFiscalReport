@@ -100,6 +100,19 @@ The document screenshots in `docs/assets/screenshots/` are generated from the te
 python scripts/generate_screenshots.py
 ```
 
+## Use of AI
+
+AI tools are welcome for code, tests and documentation. Whoever submits the change remains responsible for it:
+
+- **Review and understand everything you submit.** You must be able to explain the change and answer review comments.
+- **Check fiscal rules against the official source.** AI models easily make up tags, codes and technical note (NT) numbers. If the change depends on a rule, cite the document, version and item in the PR.
+- **Disclose it.** Naming the tool is enough, in the PR description or in the commit. The footer or `Co-authored-by` trailer the tool already adds counts. Proofreading and autocomplete do not need to be disclosed.
+- **Do not submit real data.** Before attaching an XML file to an issue or using it as a fixture, replace names, CNPJ/CPF, addresses and the access key with fictitious values.
+
+PRs and issues opened by agents that no human has checked may be closed without review.
+
+Instructions for agents: [`AGENTS.md`](https://github.com/Engenere/BrazilFiscalReport/blob/main/AGENTS.md) (in Portuguese).
+
 ## Submitting Changes
 
 1. Fork the repository

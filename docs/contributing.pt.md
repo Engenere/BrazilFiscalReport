@@ -100,6 +100,19 @@ As capturas de tela dos documentos em `docs/assets/screenshots/` são geradas a 
 python scripts/generate_screenshots.py
 ```
 
+## Uso de IA
+
+Ferramentas de IA são bem-vindas para código, testes e documentação. A responsabilidade continua sendo de quem envia:
+
+- **Revise e entenda tudo o que enviar.** Você precisa conseguir explicar a mudança e responder à revisão.
+- **Confira a regra fiscal na norma oficial.** Modelos de IA inventam tags, códigos e números de NT com facilidade. Se a mudança depende de uma regra, cite na PR a norma, a versão e o item.
+- **Declare o uso.** Basta dizer qual ferramenta, na descrição da PR ou no commit. O rodapé ou o `Co-authored-by` que a ferramenta já coloca vale. Correção de texto e autocompletar não precisam ser declarados.
+- **Não envie dados reais.** Antes de anexar um XML a uma issue ou usá-lo como fixture, troque nomes, CNPJ/CPF, endereços e chave por valores fictícios.
+
+PRs e issues abertas por agentes sem revisão humana podem ser fechadas sem análise.
+
+Instruções para agentes: [`AGENTS.md`](https://github.com/Engenere/BrazilFiscalReport/blob/main/AGENTS.md).
+
 ## Enviando Alterações
 
 1. Faça um fork do repositório

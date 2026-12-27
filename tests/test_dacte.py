@@ -220,6 +220,26 @@ def test_dacte_icms_st_le_vicmsstret(load_dacte):
     assert dacte.v_icms_st == "20,00"
 
 
+def test_dacte_icms_outra_uf(load_xml):
+    """ICMS devido a outra UF: as tags do grupo levam o sufixo OutraUF.
+
+    Base, alíquota, valor e redução saíam zerados no DACTE.
+    """
+    xml = re.sub(
+        r"<ICMS>.*?</ICMS>",
+        "<ICMS><ICMSOutraUF><CST>90</CST><pRedBCOutraUF>20.00</pRedBCOutraUF>"
+        "<vBCOutraUF>1234.56</vBCOutraUF><pICMSOutraUF>12.00</pICMSOutraUF>"
+        "<vICMSOutraUF>148.15</vICMSOutraUF></ICMSOutraUF></ICMS>",
+        load_xml("dacte/dacte_test_1.xml"),
+        flags=re.S,
+    )
+    dacte = Dacte(xml=xml)
+    assert dacte.vbc == "1.234,56"
+    assert dacte.p_icms == "12,00"
+    assert dacte.v_icms == "148,15"
+    assert dacte.p_red_bc == "20,00"
+
+
 def test_dacte_icms_st_zero_quando_nao_declarado(load_dacte):
     """Sem ST no XML (CST 00), a coluna é zero — não o ICMS próprio.
 

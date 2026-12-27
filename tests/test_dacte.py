@@ -165,6 +165,24 @@ def test_dacte_tomador_outros(tmp_path, load_dacte, logo_path):
     assert_pdf_equal(dacte, pdf_path, tmp_path)
 
 
+@pytest.mark.parametrize("group", ["emit", "rem", "dest", "exped", "receb", "toma4"])
+def test_dacte_participante_pessoa_fisica(load_xml, group):
+    """Participante com CPF no lugar do CNPJ sai com o CPF impresso.
+
+    Só a tag CNPJ era lida, e o campo CNPJ/CPF ficava em branco.
+    """
+    fixture = "tomador_outros" if group == "toma4" else "test_overload"
+    xml, replaced = re.subn(
+        rf"(<{group}>\s*(?:<toma>4</toma>\s*)?)<CNPJ>\w+</CNPJ>",
+        r"\g<1><CPF>52998224725</CPF>",
+        load_xml(f"dacte/dacte_{fixture}.xml"),
+    )
+    assert replaced == 1
+    dacte = Dacte(xml=xml)
+    dacte.set_compression(False)
+    assert b"529.982.247-25" in dacte.output()
+
+
 def test_dacte_watermark_cancelled_production(tmp_path, load_dacte):
     """Test watermark for cancelled DACTE in production environment"""
     dacte_config = DacteConfig(watermark_cancelled=True)

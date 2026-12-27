@@ -389,3 +389,38 @@ def test_dacte_obs_imprime_xobs(load_xml):
     )
     dacte = Dacte(xml=xml)
     assert dacte.obs_dacte_list == ["Observação geral do CT-e", "Texto do emitente"]
+
+
+@pytest.mark.parametrize(
+    "doc, expected",
+    [
+        (
+            "<infNF><mod>01</mod><serie>7</serie><nDoc>987654</nDoc></infNF>",
+            [b"(NF)", b"11.222.333/0001-81", b"7/987654"],
+        ),
+        (
+            "<infOutros><tpDoc>00</tpDoc><nDoc>4321</nDoc></infOutros>",
+            [b"DECLARA", b"4321"],
+        ),
+        (
+            "<infOutros><tpDoc>99</tpDoc><descOutros>ORDEM DE COLETA</descOutros>"
+            "<nDoc>4321</nDoc></infOutros>",
+            [b"(OUTROS)", b"ORDEM DE COLETA", b"4321"],
+        ),
+    ],
+    ids=["nota_em_papel", "declaracao", "outros"],
+)
+def test_dacte_documento_originario_sem_chave(load_xml, doc, expected):
+    """Documento originário que não é NF-e sai com o tipo e o número dele.
+
+    Todos saíam como NFE, com a chave em branco e "/" no lugar do número.
+    """
+    xml = load_xml("dacte/dacte_test_1.xml")
+    xml = re.sub(r"<infDoc>.*?</infDoc>", f"<infDoc>{doc}</infDoc>", xml, flags=re.S)
+    xml = re.sub(r"(<rem>\s*<CNPJ>)\w+", r"\g<1>11222333000181", xml)
+    dacte = Dacte(xml=xml)
+    dacte.set_compression(False)
+    pdf = dacte.output()
+    for text in expected:
+        assert text in pdf
+    assert b"(NFE)" not in pdf

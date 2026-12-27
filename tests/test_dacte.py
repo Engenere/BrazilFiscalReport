@@ -389,3 +389,17 @@ def test_dacte_obs_imprime_xobs(load_xml):
     )
     dacte = Dacte(xml=xml)
     assert dacte.obs_dacte_list == ["Observação geral do CT-e", "Texto do emitente"]
+
+
+def test_dacte_doc_originario_nf_pdf(tmp_path, load_dacte):
+    """Nota em papel (infNF) sai com o CNPJ do remetente e a série/número."""
+    dacte = load_dacte("dacte_doc_originario_nf.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_doc_originario_nf")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_doc_originario_outros_pdf(tmp_path, load_dacte):
+    """Outros documentos (infOutros) saem com o tipo e o número de cada um."""
+    dacte = load_dacte("dacte_doc_originario_outros.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_doc_originario_outros")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)

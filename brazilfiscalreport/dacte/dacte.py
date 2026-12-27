@@ -1368,16 +1368,31 @@ class Dacte(xFPDF):
         y_margin = self.y
         page_width = self.epw
         self.cst = extract_text(self.icms, "CST")
-        self.vbc = format_number(extract_text(self.icms, "vBC"), precision=2)
-        self.p_icms = format_number(extract_text(self.icms, "pICMS"), precision=2)
-        self.v_icms = format_number(extract_text(self.icms, "vICMS"), precision=2)
+        # No grupo ICMSOutraUF (imposto devido à UF de origem da prestação, quando
+        # diferente da UF do emitente) as tags levam o sufixo OutraUF.
+        icms_suffix = (
+            "OutraUF"
+            if self.icms is not None and self.icms.tag == f"{NS}ICMSOutraUF"
+            else ""
+        )
+        self.vbc = format_number(
+            extract_text(self.icms, f"vBC{icms_suffix}"), precision=2
+        )
+        self.p_icms = format_number(
+            extract_text(self.icms, f"pICMS{icms_suffix}"), precision=2
+        )
+        self.v_icms = format_number(
+            extract_text(self.icms, f"vICMS{icms_suffix}"), precision=2
+        )
         # vICMSSTRet (grupo ICMS60) é o único campo de ST do leiaute do CT-e —
         # aqui vinha o vICMS, ou seja, o ICMS próprio impresso na coluna ICMS ST.
         # Ausente (CST 00, 20, 45, 90...), format_number devolve "0,00".
         self.v_icms_st = format_number(
             extract_text(self.icms, "vICMSSTRet"), precision=2
         )
-        self.p_red_bc = format_number(extract_text(self.icms, "pRedBC"), precision=2)
+        self.p_red_bc = format_number(
+            extract_text(self.icms, f"pRedBC{icms_suffix}"), precision=2
+        )
         self.rntrc = extract_text(self.inf_modal, "RNTRC")
         self.v_tpprest = format_number(
             extract_text(self.v_prest, "vTPrest"), precision=2

@@ -41,6 +41,9 @@ from .dacte_conf import (
     URL,
 )
 
+# Linhas que cabem no quadro OBSERVAÇÕES antes do quadro do modal.
+OBS_MAX_LINES = 2
+
 
 def extract_text(node: Element, tag: str) -> str:
     return get_tag_text(node, URL, tag)
@@ -58,20 +61,6 @@ def _direct_text(node: Element, *path: str) -> str:
 
 def _format_amount(raw: str) -> str:
     return format_number(raw, precision=2) if raw else ""
-
-
-def _split_obs(text: str, limit: int) -> tuple:
-    """Divide `text` em (início, resto), com o início em até `limit` caracteres.
-
-    O corte cai no último espaço dentro do limite, para não partir uma palavra.
-    Sem espaço no limite (palavra maior que `limit`), o corte é feito em `limit`.
-    """
-    if len(text) <= limit:
-        return text, ""
-    head = text[: text.rfind(" ", 0, limit + 1) + 1].rstrip()
-    if not head:
-        return text[:limit], text[limit:]
-    return head, text[len(head) :].lstrip()
 
 
 def read_ibs_cbs(ibscbs: Element) -> dict:
@@ -1675,14 +1664,23 @@ class Dacte(xFPDF):
 
         self.set_font(self.default_font, "", 7)
         text_width = page_width - 0.1 * x_margin
-        max_characters = 350
         combined_obs = " ".join(self.obs_dacte_list)
         section_start_y = self.draw_section(section_start_y, 18, "OBSERVAÇÕES")
         initial_y = section_start_y - 15
 
         self.set_xy(x_margin, initial_y)
-        text_to_draw, self.remaining_text = _split_obs(combined_obs, max_characters)
-        self.text_exceeds_limit = len(combined_obs) > max_characters
+        # Medido em linhas, e não em caracteres: em maiúsculas cabem bem menos.
+        lines = self.multi_cell(
+            w=text_width,
+            h=3,
+            text=combined_obs,
+            align="L",
+            dry_run=True,
+            output="LINES",
+        )
+        text_to_draw = "\n".join(lines[:OBS_MAX_LINES])
+        self.remaining_text = " ".join(lines[OBS_MAX_LINES:])
+        self.text_exceeds_limit = bool(self.remaining_text)
 
         self.multi_cell(w=text_width, h=3, text=text_to_draw, align="L")
         calculated_height = self.get_y() - initial_y

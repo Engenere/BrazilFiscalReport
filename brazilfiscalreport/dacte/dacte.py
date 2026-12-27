@@ -49,6 +49,11 @@ def extract_text(node: Element, tag: str) -> str:
     return get_tag_text(node, URL, tag)
 
 
+def _extract_cnpj_cpf(node: Element) -> str:
+    """CNPJ formatado de `node` ou, para pessoa física, o CPF."""
+    return format_cpf_cnpj(extract_text(node, "CNPJ") or extract_text(node, "CPF"))
+
+
 def _direct_text(node: Element, *path: str) -> str:
     """Texto do filho seguindo `path` a partir de `node` (so filhos diretos)."""
     if node is None:
@@ -389,9 +394,10 @@ class Dacte(xFPDF):
         self.dh_recebto, hr_recebto = get_date_utc(
             extract_text(self.prot_cte, "dhRecbto")
         )
-        self.emit_cnpj = format_cpf_cnpj(extract_text(self.emit, "CNPJ"))
+        self.emit_cnpj = _extract_cnpj_cpf(self.emit)
+        emit_id_label = "CNPJ" if extract_text(self.emit, "CNPJ") else "CPF"
         address = (
-            f"CNPJ: {self.emit_cnpj} IE: {extract_text(self.emit, 'IE')}\n"
+            f"{emit_id_label}: {self.emit_cnpj} IE: {extract_text(self.emit, 'IE')}\n"
             f"{extract_text(self.emit, 'xLgr')}, "
             f"{extract_text(self.emit, 'nro')}\n"
             f"{extract_text(self.emit, 'xBairro')}\n"
@@ -690,7 +696,7 @@ class Dacte(xFPDF):
             setattr(self, f"{prefix}_nro", extract_text(node, "nro"))
             setattr(self, f"{prefix}_bairro", extract_text(node, "xBairro"))
             setattr(self, f"{prefix}_mun", extract_text(node, "xMun"))
-            setattr(self, f"{prefix}_cnpj", format_cpf_cnpj(extract_text(node, "CNPJ")))
+            setattr(self, f"{prefix}_cnpj", _extract_cnpj_cpf(node))
             setattr(self, f"{prefix}_pais", extract_text(node, "xPais"))
             setattr(self, f"{prefix}_cep", format_cep(extract_text(node, "CEP")))
             setattr(self, f"{prefix}_ie", extract_text(node, "IE"))

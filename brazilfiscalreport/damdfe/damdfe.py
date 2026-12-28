@@ -405,7 +405,9 @@ class Damdfe(xFPDF):
         last_line = truncated[-1].rstrip()
         suffix = overflow_suffix or ""
         while (
-            last_line and suffix and self.get_string_width(last_line + suffix) > width
+            last_line
+            and suffix
+            and self.get_string_width(last_line + suffix) > width - 2 * self.c_margin
         ):
             last_line = last_line[:-1].rstrip()
         if suffix:
@@ -1977,10 +1979,11 @@ class Damdfe(xFPDF):
         )
         self.set_font(self.default_font, "", 6)
         self.set_xy(x=x_margin, y=y_middle)
+        # O quadro tem 45 mm: o que não couber é cortado, para não invadir o do Fisco
         self.multi_cell(
             w=200,
             h=3,
-            text=self.obs,
+            text=self._truncate_text_to_height(self.obs, 200, 3, 41),
             border=0,
             align="L",
         )

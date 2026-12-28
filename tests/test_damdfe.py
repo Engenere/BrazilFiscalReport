@@ -102,6 +102,14 @@ def test_damdfe_origem_destino_prestacao(tmp_path, load_damdfe):
     assert_pdf_equal(damdfe, pdf_path, tmp_path)
 
 
+def test_damdfe_reboques(tmp_path, load_damdfe):
+    # The trailers are listed below the tractor, each with its own plate, UF,
+    # RNTRC and RENAVAM. The UF of an owner (prop) is not the UF of the vehicle.
+    damdfe = load_damdfe("mdf-e_test_reboques.xml")
+    pdf_path = get_pdf_output_path("damdfe", "damdfe_reboques")
+    assert_pdf_equal(damdfe, pdf_path, tmp_path)
+
+
 def test_damdfe_cnpj_alfanumerico(tmp_path, load_damdfe):
     damdfe = load_damdfe("mdf-e_cnpj_alfanumerico.xml")
     pdf_path = get_pdf_output_path("damdfe", "damdfe_cnpj_alfanumerico")

@@ -950,7 +950,7 @@ class Damdfe(xFPDF):
         self.multi_cell(
             w=100,
             h=3,
-            text="1/1",
+            text="1/{nb}",
             border=0,
             align="L",
         )
@@ -1369,6 +1369,81 @@ class Damdfe(xFPDF):
         y_middle = y_margin + 60
         self.line(x_margin, y_middle, x_margin + page_width - 0.5, y_middle)
 
+    def _draw_docs_header(self, y_middle):
+        """Título e colunas da relação de documentos do manifesto."""
+        x_margin = self.l_margin
+        page_width = self.epw
+        self.line(x_margin, y_middle, x_margin + page_width - 0.5, y_middle)
+        self.set_xy(x=(page_width - 50) / 2, y=y_middle - 2)
+        self.set_font(self.default_font, "B", 7)
+        self.multi_cell(
+            w=100, h=0, text="INFORMAÇÕES DA COMPOSIÇÃO DA CARGA", border=0, align="L"
+        )
+        self.draw_vertical_lines(
+            x_start_positions=[30, 92, 125],
+            y_start=y_middle,
+            y_end=y_middle + 4,
+            x_margin=x_margin,
+        )
+        self.set_font(self.default_font, "", 5.5)
+        # INFORMAÇÕES DA COMPOSIÇÃO DA CARGA
+        # MUNICÍPIO
+        self.set_xy(x=x_margin, y=y_middle + 1)
+        self.multi_cell(
+            w=100,
+            h=3,
+            text="MUNICÍPIO",
+            border=0,
+            align="L",
+        )
+
+        # Informações dos Docs. Fiscais Vinculados ao Manifesto
+        self.set_xy(x=x_margin + 30, y=y_middle + 1)
+        self.multi_cell(
+            w=100,
+            h=3,
+            text="INFORMAÇÕES DOS DOCS. FISCAIS VINCULADOS AO MANIFESTO",
+            border=0,
+            align="L",
+        )
+
+        # MUNICÍPIO
+        self.set_xy(x=x_margin + 92, y=y_middle + 1)
+        self.multi_cell(
+            w=100,
+            h=3,
+            text="MUNICÍPIO",
+            border=0,
+            align="L",
+        )
+
+        # Informações dos Docs. Fiscais Vinculados ao Manifesto
+        self.set_xy(x=x_margin + 125, y=y_middle + 1)
+        self.multi_cell(
+            w=100,
+            h=3,
+            text="INFORMAÇÕES DOS DOCS. FISCAIS VINCULADOS AO MANIFESTO",
+            border=0,
+            align="L",
+        )
+
+    def _add_continuation_page(self):
+        """Página seguinte, identificada pelo número do manifesto e pela folha."""
+        self.add_page(orientation="P")
+        self._draw_void_watermark()
+        self._draw_contingency_watermark()
+        self.set_font(self.default_font, "B", 7)
+        self.set_xy(x=self.l_margin, y=self.t_margin)
+        self.cell(
+            w=self.epw - 0.5,
+            h=4,
+            text=f"DAMDFE - MDF-e Nº {self.n_mdf} - SÉRIE {self.serie}"
+            f" - FL {self.page_no()}/{{nb}}",
+            border=1,
+            align="C",
+        )
+        return self.t_margin + 4
+
     def _draw_voucher_information(self):
         x_margin = self.l_margin
         y_margin = self.y
@@ -1684,66 +1759,12 @@ class Damdfe(xFPDF):
             or self.tp_modal == ModalType.AQUAVIARIO
             else y_margin + 23.5
         )
-        self.line(x_margin, y_middle, x_margin + page_width - 0.5, y_middle)
-        self.set_xy(x=(page_width - 50) / 2, y=y_middle - 2)
-        self.set_font(self.default_font, "B", 7)
-        self.multi_cell(
-            w=100, h=0, text="INFORMAÇÕES DA COMPOSIÇÃO DA CARGA", border=0, align="L"
-        )
-        self.draw_vertical_lines(
-            x_start_positions=[30, 92, 125],
-            y_start=y_middle,
-            y_end=y_middle + 4,
-            x_margin=x_margin,
-        )
-        self.set_font(self.default_font, "", 5.5)
-        # INFORMAÇÕES DA COMPOSIÇÃO DA CARGA
-        # MUNICÍPIO
-        self.set_xy(x=x_margin, y=y_middle + 1)
-        self.multi_cell(
-            w=100,
-            h=3,
-            text="MUNICÍPIO",
-            border=0,
-            align="L",
-        )
-
-        # Informações dos Docs. Fiscais Vinculados ao Manifesto
-        self.set_xy(x=x_margin + 30, y=y_middle + 1)
-        self.multi_cell(
-            w=100,
-            h=3,
-            text="INFORMAÇÕES DOS DOCS. FISCAIS VINCULADOS AO MANIFESTO",
-            border=0,
-            align="L",
-        )
-
-        # MUNICÍPIO
-        self.set_xy(x=x_margin + 92, y=y_middle + 1)
-        self.multi_cell(
-            w=100,
-            h=3,
-            text="MUNICÍPIO",
-            border=0,
-            align="L",
-        )
-
-        # Informações dos Docs. Fiscais Vinculados ao Manifesto
-        self.set_xy(x=x_margin + 125, y=y_middle + 1)
-        self.multi_cell(
-            w=100,
-            h=3,
-            text="INFORMAÇÕES DOS DOCS. FISCAIS VINCULADOS AO MANIFESTO",
-            border=0,
-            align="L",
-        )
+        self._draw_docs_header(y_middle)
         current_y = y_middle + 4
         current_x_left = x_margin
         line_height = 4
-        num_lines = 0
         self.chNFe_str = self._build_chnfe_str()
         self.chCTe_str = self._build_chCTe_str()
-        num_lines = 0
         if (
             self.tp_modal == ModalType.RODOVIARIO
             or self.tp_modal == ModalType.AQUAVIARIO
@@ -1753,102 +1774,69 @@ class Damdfe(xFPDF):
         else:
             current_y = y_margin + 27.5
         content_height = 0
-        if self.chNFe_str:
-            for i in range(0, len(self.chNFe_str), 2):
-                self.set_xy(x=current_x_left, y=current_y)
+        docs = self.chNFe_str or self.chCTe_str
+        rect_y_start = current_y
+        for i in range(0, len(docs), 2):
+            if current_y + line_height > self.h - self.b_margin:
+                self.rect(
+                    x=x_margin,
+                    y=rect_y_start,
+                    w=page_width - 0.5,
+                    h=content_height,
+                    style="",
+                )
+                top = self._add_continuation_page()
+                self.rect(x=x_margin, y=top, w=page_width - 0.5, h=8, style="")
+                self._draw_docs_header(top + 4)
+                self.set_font(self.default_font, "", 5.5)
+                current_y = rect_y_start = top + 8
+                content_height = 0
+            self.set_xy(x=current_x_left, y=current_y)
+            self.multi_cell(
+                w=211,
+                h=line_height,
+                text=docs[i]["municipio"],
+                border=0,
+                align="L",
+            )
+            self.set_xy(x=current_x_left + 30, y=current_y)
+            self.multi_cell(
+                w=211,
+                h=line_height,
+                text=docs[i]["chave"],
+                border=0,
+                align="L",
+            )
+            if i + 1 < len(docs):
+                self.set_xy(x=x_margin + 92, y=current_y)
                 self.multi_cell(
                     w=211,
                     h=line_height,
-                    text=self.chNFe_str[i]["municipio"],
+                    text=docs[i + 1]["municipio"],
                     border=0,
                     align="L",
                 )
-                self.set_xy(x=current_x_left + 30, y=current_y)
+                self.set_xy(x=x_margin + 125, y=current_y)
                 self.multi_cell(
                     w=211,
                     h=line_height,
-                    text=self.chNFe_str[i]["chave"],
+                    text=docs[i + 1]["chave"],
                     border=0,
                     align="L",
                 )
-                if i + 1 < len(self.chNFe_str):
-                    self.set_xy(x=x_margin + 92, y=current_y)
-                    self.multi_cell(
-                        w=211,
-                        h=line_height,
-                        text=self.chNFe_str[i + 1]["municipio"],
-                        border=0,
-                        align="L",
-                    )
-                    self.set_xy(x=x_margin + 125, y=current_y)
-                    self.multi_cell(
-                        w=211,
-                        h=line_height,
-                        text=self.chNFe_str[i + 1]["chave"],
-                        border=0,
-                        align="L",
-                    )
-                num_lines += 1 if i + 1 >= len(self.chNFe_str) else 2
-                current_y += line_height
-                content_height += line_height
-        elif self.chCTe_str:
-            for i in range(0, len(self.chCTe_str), 2):
-                self.set_xy(x=current_x_left, y=current_y)
-                self.multi_cell(
-                    w=211,
-                    h=line_height,
-                    text=self.chCTe_str[i]["municipio"],
-                    border=0,
-                    align="L",
-                )
-                self.set_xy(x=current_x_left + 30, y=current_y)
-                self.multi_cell(
-                    w=211,
-                    h=line_height,
-                    text=self.chCTe_str[i]["chave"],
-                    border=0,
-                    align="L",
-                )
-                if i + 1 < len(self.chCTe_str):
-                    self.set_xy(x=x_margin + 92, y=current_y)
-                    self.multi_cell(
-                        w=211,
-                        h=line_height,
-                        text=self.chCTe_str[i + 1]["municipio"],
-                        border=0,
-                        align="L",
-                    )
-                    self.set_xy(x=x_margin + 125, y=current_y)
-                    self.multi_cell(
-                        w=211,
-                        h=line_height,
-                        text=self.chCTe_str[i + 1]["chave"],
-                        border=0,
-                        align="L",
-                    )
-                num_lines += 1 if i + 1 >= len(self.chCTe_str) else 2
-                current_y += line_height
-                content_height += line_height
+            current_y += line_height
+            content_height += line_height
         if content_height > 0:
-            if (
-                self.tp_modal == ModalType.RODOVIARIO
-                or self.tp_modal == ModalType.AQUAVIARIO
-            ):
-                rect_y_start = y_margin + 44.5
-            else:
-                rect_y_start = y_margin + 27.5
-            rect_height = content_height
             self.rect(
                 x=x_margin,
                 y=rect_y_start,
                 w=page_width - 0.5,
-                h=rect_height,
+                h=content_height,
                 style="",
             )
 
     def _draw_insurance_information(self):
         x_margin = self.l_margin
-        y_margin = self.y
         page_width = self.epw
 
         self.fisco = extract_text(self.inf_adic, "infAdFisco")
@@ -1857,6 +1845,17 @@ class Damdfe(xFPDF):
         self.obs = extract_text(self.inf_adic, "infCpl")
         self._build_seg_str()
         self._build_ciot_str()
+
+        # Seguros, CIOT, contribuinte e Fisco ocupam um bloco só, em posições
+        # fixas: se não couber depois dos documentos, vai para a página seguinte
+        self.set_font(self.default_font, "", 6)
+        fisco_height = self._estimate_text_height(self.fisco, self.epw - 4, 3)
+        # O quadro do Fisco encolhe até o que o texto dele pede (10 a 41 mm)
+        height = 89 + max(10, min(fisco_height + 1, 41))
+        height += 16 if self.inf_ciot_str else 0
+        if self.get_y() + height > self.h - self.b_margin:
+            self.set_y(self._add_continuation_page())
+        y_margin = self.y
 
         self.rect(
             x=x_margin,

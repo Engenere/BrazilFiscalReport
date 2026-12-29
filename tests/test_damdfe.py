@@ -128,3 +128,10 @@ def test_damdfe_emitente_pessoa_fisica(load_xml):
     damdfe = Damdfe(xml=xml)
     damdfe.set_compression(False)
     assert b"CPF:529.982.247-25 IE:" in damdfe.output()
+
+
+def test_damdfe_informacao_complementar_longa(tmp_path, load_damdfe):
+    # infCpl goes up to 5000 characters: it must stay inside its own box.
+    damdfe = load_damdfe("mdf-e_test_infcpl_longa.xml")
+    pdf_path = get_pdf_output_path("damdfe", "damdfe_infcpl_longa")
+    assert_pdf_equal(damdfe, pdf_path, tmp_path)

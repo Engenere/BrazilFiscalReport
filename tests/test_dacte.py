@@ -403,3 +403,41 @@ def test_dacte_doc_originario_outros_pdf(tmp_path, load_dacte):
     dacte = load_dacte("dacte_doc_originario_outros.xml")
     pdf_path = get_pdf_output_path("dacte", "dacte_doc_originario_outros")
     assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado(tmp_path, load_dacte):
+    """CT-e Simplificado (tpCTe 5, cteSimpProc/CTeSimp) gera o DACTE."""
+    dacte = load_dacte("dacte_cte_simplificado.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_cte_simplificado")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado_valores(load_dacte):
+    """No simplificado, tomador, total, componentes, municípios e documentos
+    vêm de toma, total e det — não de toma3/toma4, vPrest e infDoc.
+
+    Antes, o DACTE quebrava com KeyError: '5' em TP_CTE; contornado isso,
+    imprimia tomador e municípios em branco e valor total R$ 0,00.
+    """
+    dacte = load_dacte("dacte_cte_simplificado.xml")
+    assert dacte.tp_cte == "SIMPLIFICADO"
+    assert dacte.toma == "TERCEIRO"
+    assert dacte.tomador_nome == "TOMADOR FANTASMA LTDA"
+    assert dacte.tomador_ie == "ISENTO"
+    assert dacte.v_tpprest == "221,19"
+    assert dacte.v_rec == "221,19"
+    # Componentes de mesmo nome somados entre os det, na ordem de aparição.
+    assert dacte.comp_list == [
+        ("FRETE PESO", "170.00"),
+        ("PEDAGIO", "30.00"),
+        ("TAXAS", "21.19"),
+    ]
+    assert dacte.mun_ini == "SAO JOAO BATISTA"
+    assert dacte.mun_fim == "VARGEM GRANDE PAULISTA, CAMPINAS"
+    assert dacte.inf_doc_list == [
+        ("NFE", "42240323924902942209550010000012341111111111", "001/000001234"),
+        ("NFE", "42240323924902942209550010000012351111111112", "001/000001235"),
+        ("CTE", "42240392382301841312570020000992031111111114", "002/000099203"),
+    ]
+    # IBS/CBS do simplificado vêm de total/IBSCBSTot (sem alíquota única).
+    assert (dacte.v_ibs_uf, dacte.v_ibs_mun, dacte.v_cbs) == ("1,10", "0,55", "8,85")

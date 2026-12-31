@@ -13,7 +13,7 @@ import zlib
 import pytest
 
 from brazilfiscalreport.dacte import Dacte
-from brazilfiscalreport.dacte.dacte import to_float
+from brazilfiscalreport.utils import to_float
 
 
 def textos_posicionados(pdf_bytes):

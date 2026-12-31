@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- CT-e Simplificado (tpCTe 5) fictício: dois det para o mesmo tomador,
-     sem rem/dest, com toma, total e documentos dentro de cada det. -->
+<!-- CT-e Simplificado (tpCTe 5) fictício: três det para o mesmo tomador
+     terceiro, sem rem/dest, com toma, total e um documento por det
+     (infNFe e infDocAnt são alternativas no det, não coexistem).
+     Município de início igual nos det; de término, distinto.
+     Chave de 44 dígitos coerente com ide (nCT, série, cCT, cDV),
+     tpMed como código e nProt de 15 dígitos, conforme o XSD
+     procCTeSimp_v4.00 (NT 2024.002 / NT 2027.001). Sem assinatura. -->
 <cteSimpProc xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
   <CTeSimp>
-    <infCte Id="CTe422403923823018413125700200009920321111111113" versao="4.00">
+    <infCte Id="CTe42240392382301841312570020992032241111111110" versao="4.00">
       <ide>
         <cUF>42</cUF>
         <cCT>11111111</cCT>
@@ -15,7 +20,7 @@
         <dhEmi>2024-03-27T00:00:00-03:00</dhEmi>
         <tpImp>1</tpImp>
         <tpEmis>1</tpEmis>
-        <cDV>3</cDV>
+        <cDV>0</cDV>
         <tpAmb>2</tpAmb>
         <tpCTe>5</tpCTe>
         <procEmi>0</procEmi>
@@ -73,12 +78,12 @@
         <proPred>FITA GOMADA SEMI-KRAFT 80MM</proPred>
         <infQ>
           <cUnid>03</cUnid>
-          <tpMed>UNIDADE</tpMed>
+          <tpMed>99</tpMed>
           <qCarga>14</qCarga>
         </infQ>
         <infQ>
           <cUnid>01</cUnid>
-          <tpMed>PESO REAL</tpMed>
+          <tpMed>00</tpMed>
           <qCarga>209.8000</qCarga>
         </infQ>
       </infCarga>
@@ -98,7 +103,7 @@
           <vComp>30.00</vComp>
         </Comp>
         <infNFe>
-          <chNFe>42240323924902942209550010000012341111111111</chNFe>
+          <chNFe>42240323924902942209550010000012341111111115</chNFe>
         </infNFe>
       </det>
       <det nItem="2">
@@ -106,19 +111,27 @@
         <xMunIni>SAO JOAO BATISTA</xMunIni>
         <cMunFim>3509502</cMunFim>
         <xMunFim>CAMPINAS</xMunFim>
-        <vPrest>71.19</vPrest>
-        <vRec>71.19</vRec>
+        <vPrest>50.00</vPrest>
+        <vRec>50.00</vRec>
         <Comp>
           <xNome>FRETE PESO</xNome>
           <vComp>50.00</vComp>
         </Comp>
+        <infNFe>
+          <chNFe>42240323924902942209550010000012351111111112</chNFe>
+        </infNFe>
+      </det>
+      <det nItem="3">
+        <cMunIni>4216305</cMunIni>
+        <xMunIni>SAO JOAO BATISTA</xMunIni>
+        <cMunFim>3509502</cMunFim>
+        <xMunFim>CAMPINAS</xMunFim>
+        <vPrest>21.19</vPrest>
+        <vRec>21.19</vRec>
         <Comp>
           <xNome>TAXAS</xNome>
           <vComp>21.19</vComp>
         </Comp>
-        <infNFe>
-          <chNFe>42240323924902942209550010000012351111111112</chNFe>
-        </infNFe>
         <infDocAnt>
           <chCTe>42240392382301841312570020000992031111111114</chCTe>
           <tpPrest>1</tpPrest>
@@ -167,16 +180,16 @@
       </total>
     </infCte>
     <infCTeSupl>
-      <qrCodCTe>https://dfe-portal.svrs.rs.gov.br/cte/qrCode?chCTe=422403923823018413125700200009920321111111113</qrCodCTe>
+      <qrCodCTe>https://dfe-portal.svrs.rs.gov.br/cte/qrCode?chCTe=42240392382301841312570020992032241111111110</qrCodCTe>
     </infCTeSupl>
   </CTeSimp>
   <protCTe versao="4.00">
-    <infProt Id="CTe342240111248006">
-      <tpAmb>1</tpAmb>
+    <infProt>
+      <tpAmb>2</tpAmb>
       <verAplic>RS20240222155212</verAplic>
-      <chCTe>422403923823018413125700200009920321111111113</chCTe>
+      <chCTe>42240392382301841312570020992032241111111110</chCTe>
       <dhRecbto>2024-03-27T20:17:16-03:00</dhRecbto>
-      <nProt>2324240111249023</nProt>
+      <nProt>232424011124902</nProt>
       <digVal>UCtDCEsja/Ljq5GjpftJHAK3oHI=</digVal>
       <cStat>100</cStat>
       <xMotivo>Autorizado o uso do CT-e</xMotivo>

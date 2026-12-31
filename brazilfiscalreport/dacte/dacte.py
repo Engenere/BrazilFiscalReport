@@ -4,6 +4,7 @@ import re
 import textwrap
 import warnings
 import xml.etree.ElementTree as ET
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from xml.etree.ElementTree import Element
 
@@ -21,7 +22,6 @@ from ..utils import (
     get_date_utc,
     get_tag_text,
     limit_text,
-    to_float,
 )
 from ..xfpdf import xFPDF
 from .config import DacteConfig, ModalType, ReceiptPosition
@@ -81,6 +81,14 @@ def _direct_text(node: Element, *path: str) -> str:
 
 def _format_amount(raw: str) -> str:
     return format_number(raw, precision=2) if raw else ""
+
+
+def _to_decimal(raw: str) -> Decimal:
+    """Valor monetário cru do XML como Decimal, tolerando ausência/inválido."""
+    try:
+        return Decimal(raw)
+    except (InvalidOperation, TypeError):
+        return Decimal(0)
 
 
 def read_ibs_cbs(ibscbs: Element) -> dict:
@@ -156,7 +164,11 @@ class Dacte(xFPDF):
             self.inf_cte.findall(f"./{NS}det") if self.inf_cte is not None else []
         )
         self.simplificado = toma_simp is not None or bool(self.det_list)
-        self.tomador = toma_simp if toma_simp is not None else (toma3 or self.outros)
+        self.tomador = (
+            toma_simp
+            if toma_simp is not None
+            else (toma3 if toma3 is not None else self.outros)
+        )
         self.inf_carga = root.find(f"{URL}infCarga")
         self.inf_doc = root.find(f"{URL}infDoc")
         # Filho direto: no simplificado, det/vPrest é o valor da prestação
@@ -246,7 +258,7 @@ class Dacte(xFPDF):
         for det in self.det_list:
             for comp in det.findall(f"./{NS}Comp"):
                 nome = extract_text(comp, "xNome")
-                comp_totais[nome] = comp_totais.get(nome, 0.0) + to_float(
+                comp_totais[nome] = comp_totais.get(nome, Decimal(0)) + _to_decimal(
                     extract_text(comp, "vComp")
                 )
         self.comp_list.extend(
@@ -736,15 +748,19 @@ class Dacte(xFPDF):
         self.mun_ini = extract_text(self.ide, "xMunIni")
         self.mun_fim = extract_text(self.ide, "xMunFim")
         if self.simplificado:
-            # ide só traz UFIni/UFFim; os municípios são por det. Lista os
-            # distintos, sem repetir, na ordem das prestações.
+            # ide só traz UFIni/UFFim; os municípios são por det. O município
+            # só sai no quadro se for o mesmo em todos os det; com municípios
+            # distintos (pode haver muitos det), imprime só a UF.
             for atributo, tag in (("mun_ini", "xMunIni"), ("mun_fim", "xMunFim")):
-                municipios = []
-                for det in self.det_list:
-                    municipio = extract_text(det, tag)
-                    if municipio and municipio not in municipios:
-                        municipios.append(municipio)
-                setattr(self, atributo, ", ".join(municipios))
+                municipios = [extract_text(det, tag) for det in self.det_list]
+                mesmo = (
+                    municipios[0]
+                    if municipios
+                    and municipios[0]
+                    and all(municipio == municipios[0] for municipio in municipios)
+                    else ""
+                )
+                setattr(self, atributo, mesmo)
         self.est_inico = extract_text(self.ide, "UFIni")
         self.est_fim = extract_text(self.ide, "UFFim")
         self.prod_pre = extract_text(self.inf_carga, "proPred")
@@ -866,19 +882,58 @@ class Dacte(xFPDF):
             y2=section_start_y,
         )
 
+        def draw_produto(y):
+            """Quadro do produto predominante/valor da carga, na altura `y`."""
+            self.rect(x=x_margin, y=y, w=self.epw - 0.1 * x_margin, h=6, style="")
+            self.set_font(self.default_font, "", 7)
+            self.set_xy(self.l_margin, y + 2)
+            self.multi_cell(w=0, h=2, text="PRODUTO PREDOMINATE", align="L")
+
+            self.set_font(self.default_font, "B", 6.5)
+            self.set_xy(self.l_margin + 32, y + 2)
+            self.multi_cell(w=0, h=2, text=limit_text(self.prod_pre, 70), align="L")
+
+            self.set_font(self.default_font, "", 7)
+            self.set_xy(x_line_middle + 40, y + 2)
+            self.multi_cell(w=0, h=2, text="VALOR TOTAL DA CARGA", align="L")
+
+            self.set_font(self.default_font, "B", 7)
+            self.set_xy(x_line_middle + 72, y + 2)
+            self.multi_cell(w=0, h=2, text=f"R$ {self.v_total_carga}", align="L")
+
         self.set_font(self.default_font, "", 8)
         self.set_xy(x=self.l_margin, y=section_start_y + 2)
         self.multi_cell(w=0, h=0, text="INÍCIO DA PRESTAÇÃO", align="L")
         self.set_xy(x=self.l_margin, y=section_start_y + 2)
         self.set_font(self.default_font, "B", 8)
-        self.multi_cell(w=0, h=6, text=f"{self.mun_ini} - {self.est_inico}", align="L")
+        self.multi_cell(
+            w=0,
+            h=6,
+            text=f"{self.mun_ini} - {self.est_inico}"
+            if self.mun_ini
+            else self.est_inico,
+            align="L",
+        )
 
         self.set_font(self.default_font, "", 8)
         self.set_xy(x_line_middle, section_start_y + 2)
         self.multi_cell(w=0, h=0, text="TÉRMINO DA PRESTAÇÃO", align="L")
         self.set_xy(x_line_middle, section_start_y + 2)
         self.set_font(self.default_font, "B", 8)
-        self.multi_cell(w=0, h=6, text=f"{self.mun_fim} - {self.est_fim}", align="L")
+        self.multi_cell(
+            w=0,
+            h=6,
+            text=f"{self.mun_fim} - {self.est_fim}" if self.mun_fim else self.est_fim,
+            align="L",
+        )
+
+        if self.simplificado:
+            # Sem rem/dest/exped/receb no XML, os quatro quadros não são
+            # desenhados (sairiam em branco, com ". ," solto). O produto sobe
+            # para logo abaixo do início/término e o tomador acompanha em
+            # _draw_service_recipient; o restante flui a partir de self.y.
+            draw_produto(section_start_y + 7)
+            return
 
         self.rect(
             x=x_margin, y=section_start_y, w=self.epw - 0.1 * x_margin, h=24, style=""
@@ -1193,24 +1248,7 @@ class Dacte(xFPDF):
         self.multi_cell(w=0, h=34, text=f"{self.exped_fone}", align="L")
 
         section_start_y += 18
-        self.rect(
-            x=x_margin, y=section_start_y, w=self.epw - 0.1 * x_margin, h=6, style=""
-        )
-        self.set_font(self.default_font, "", 7)
-        self.set_xy(self.l_margin, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text="PRODUTO PREDOMINATE", align="L")
-
-        self.set_font(self.default_font, "B", 6.5)
-        self.set_xy(self.l_margin + 32, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text=limit_text(self.prod_pre, 70), align="L")
-
-        self.set_font(self.default_font, "", 7)
-        self.set_xy(x_line_middle + 40, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text="VALOR TOTAL DA CARGA", align="L")
-
-        self.set_font(self.default_font, "B", 7)
-        self.set_xy(x_line_middle + 72, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text=f"R$ {self.v_total_carga}", align="L")
+        draw_produto(section_start_y)
 
     def _draw_service_recipient(self, config):
         self.inf_carga_nome = extract_text(self.inf_carga, "proPred")
@@ -1221,7 +1259,10 @@ class Dacte(xFPDF):
         self.inf_carga_q = extract_text(self.inf_carga, "qCarga")
 
         x_margin = self.l_margin
-        y_margin = 123
+        # No simplificado os quadros de rem/dest (24, com a faixa de
+        # início/término de 7 dentro) e exped/receb (18) não existem:
+        # 24 + 18 - 7 = 35 a menos até o tomador.
+        y_margin = 123 - 35 if self.simplificado else 123
         page_width = self.epw
 
         self.set_margins(
@@ -1537,7 +1578,7 @@ class Dacte(xFPDF):
         # "OUTROS" porque xNome é texto livre e um componente real pode se
         # chamar assim.
         if len(comp_list) > 9:
-            demais = sum(to_float(valor) for _, valor in comp_list[8:])
+            demais = sum((_to_decimal(valor) for _, valor in comp_list[8:]), Decimal(0))
             comp_list = comp_list[:8] + [("DEMAIS", f"{demais:.2f}")]
         col1 = comp_list[:3]  # Primeiros 3 componentes
         col2 = comp_list[3:6]  # Próximos 3 componentes

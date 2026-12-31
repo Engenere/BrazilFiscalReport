@@ -143,3 +143,11 @@ def test_damdfe_informacao_complementar_longa(tmp_path, load_damdfe):
     damdfe = load_damdfe("mdf-e_test_infcpl_longa.xml")
     pdf_path = get_pdf_output_path("damdfe", "damdfe_infcpl_longa")
     assert_pdf_equal(damdfe, pdf_path, tmp_path)
+
+
+def test_damdfe_muitos_documentos(tmp_path, load_damdfe):
+    # The list of documents continues on the next pages, and so do the blocks
+    # that come after it (insurance, CIOT and additional information).
+    damdfe = load_damdfe("mdf-e_test_muitos_documentos.xml")
+    pdf_path = get_pdf_output_path("damdfe", "damdfe_muitos_documentos")
+    assert_pdf_equal(damdfe, pdf_path, tmp_path)

@@ -14,14 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # ubuntu-latest (26.04) não tem build hospedado de 3.8; ubuntu-22.04
-          # ainda tem, então o job de 3.8 fica preso nela.
-          - {name: "Python 3.8", python: "3.8", os: "ubuntu-22.04", requirements: "requirements-test-py38.txt", golden_dir: "generated_py38"}
-          - {name: "Python 3.10", python: "3.10", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
-          - {name: "Python 3.11", python: "3.11", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
-          - {name: "Python 3.12", python: "3.12", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
-          - {name: "Python 3.13", python: "3.13", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
-          - {name: "Python 3.14", python: "3.14", os: "ubuntu-latest", requirements: "requirements-test.txt", golden_dir: "generated"}
+          # ubuntu-latest (26.04) não tem build hospedado de 3.8/3.9;
+          # ubuntu-22.04 ainda tem, então os jobs ficam presos nela.
+          - {name: "Python 3.8", python: "3.8", os: "ubuntu-22.04", requirements: "requirements-test-py38-39.txt", golden_dir: "generated_py38"}
+          - {name: "Python 3.9", python: "3.9", os: "ubuntu-22.04", requirements: "requirements-test-py38-39.txt", golden_dir: "generated_py38"}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python ${{ matrix.python }}

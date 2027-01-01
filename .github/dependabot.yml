@@ -4,7 +4,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    # Só as versões fixadas em requirements-test.txt.
+    # Só as versões fixadas em requirements-test-py38-39.txt.
     allow:
       - dependency-name: fpdf2
       - dependency-name: phonenumbers

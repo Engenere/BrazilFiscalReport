@@ -5,6 +5,15 @@ import phonenumbers
 from phonenumbers import PhoneNumberFormat
 
 
+def zip_strict(*iterables):
+    """zip(..., strict=True) compat: `strict` only exists from Python 3.10."""
+    lists = [list(it) for it in iterables]
+    lengths = {len(lst) for lst in lists}
+    if len(lengths) > 1:
+        raise ValueError("zip_strict() arguments have mismatched lengths")
+    return zip(*lists)
+
+
 def get_tag_text(node=None, url="", tag=None):
     try:
         text = node.find(f"{url}{tag}").text

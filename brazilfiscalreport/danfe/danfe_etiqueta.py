@@ -5,6 +5,8 @@
 # 55 mm wide, fonts of 6 pt or more with bold uppercase field titles, and the
 # access key with its barcode at the top right corner.
 
+from __future__ import annotations
+
 import warnings
 import xml.etree.ElementTree as ET
 from io import BytesIO
@@ -20,6 +22,7 @@ from ..utils import (
     format_number,
     get_date_utc,
     get_tag_text,
+    zip_strict,
 )
 from ..xfpdf import xFPDF
 from .config import DanfeEtiquetaConfig
@@ -310,9 +313,8 @@ class DanfeEtiqueta(xFPDF):
         width = self.get_string_width(text)
         x = (self.w - width) / 2
         y = self.h / 2
-        with (
-            self.local_context(text_color=(220, 150, 150)),
-            self.rotation(55, x + width / 2, y),
+        with self.local_context(text_color=(220, 150, 150)), self.rotation(
+            55, x + width / 2, y
         ):
             self.text(x, y, text)
 
@@ -409,7 +411,7 @@ class DanfeEtiqueta(xFPDF):
         titles = ["CÓDIGO", "DESCRIÇÃO", "QTD."]
         header_h = 2 * PADDING + line_height(LABEL_SIZE)
         x, y = self.l_margin, self.get_y()
-        for title, w in zip(titles, widths, strict=True):
+        for title, w in zip_strict(titles, widths):
             self.rect(x, y, w, header_h)
             self._draw_lines(
                 [title], x + PADDING, y + PADDING, w - 2 * PADDING, LABEL_SIZE, "B"
@@ -428,7 +430,7 @@ class DanfeEtiqueta(xFPDF):
             ]
             cells = [
                 self._wrap(text, w - 2 * PADDING, ITEM_SIZE)
-                for text, w in zip(texts, widths, strict=True)
+                for text, w in zip_strict(texts, widths)
             ]
             height = 2 * PADDING + max(len(c) for c in cells) * line_height(ITEM_SIZE)
             rows.append((cells, height))
@@ -452,7 +454,7 @@ class DanfeEtiqueta(xFPDF):
                 y += more_h
                 break
             x = self.l_margin
-            for lines, w, align in zip(cells, widths, ("L", "L", "R"), strict=True):
+            for lines, w, align in zip_strict(cells, widths, ("L", "L", "R")):
                 self.rect(x, y, w, height)
                 self._draw_lines(
                     lines,

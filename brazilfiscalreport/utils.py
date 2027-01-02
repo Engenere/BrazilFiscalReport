@@ -57,6 +57,8 @@ def format_cpf_cnpj(doc):
             doc = f"{doc[:2]}.{doc[2:5]}.{doc[5:8]}/{doc[8:12]}-{doc[-2:]}"
         else:
             doc = number_filter(doc)
+            if not doc:
+                return ""
             doc = f"{doc:0>11.11}"
             doc = f"{doc[:3]}.{doc[3:6]}.{doc[6:9]}-{doc[9:]}"
     return doc

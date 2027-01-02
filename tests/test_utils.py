@@ -39,6 +39,10 @@ class TestUtils(unittest.TestCase):
         doc = utils.format_cpf_cnpj("")
         self.assertEqual("", doc)
 
+    def test_format_cpf_cnpj_sem_digitos(self):
+        self.assertEqual("", utils.format_cpf_cnpj("abc"))
+        self.assertEqual("", utils.format_cpf_cnpj("N/A"))
+
     def test_format_number(self):
         number = utils.format_number("19500")
         self.assertEqual("19.500", number)

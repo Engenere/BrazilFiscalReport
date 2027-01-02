@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CT-e Simplificado (tpCTe 5) fictício: três det para o mesmo tomador
+     terceiro, sem rem/dest, com toma, total e um documento por det
+     (infNFe e infDocAnt são alternativas no det, não coexistem).
+     Município de início igual nos det; de término, distinto.
+     Chave de 44 dígitos coerente com ide (nCT, série, cCT, cDV),
+     tpMed como código e nProt de 15 dígitos, conforme o XSD
+     procCTeSimp_v4.00 (NT 2024.002 / NT 2027.001). Sem assinatura. -->
+<cteSimpProc xmlns="http://www.portalfiscal.inf.br/cte" versao="4.00">
+  <CTeSimp>
+    <infCte Id="CTe42240392382301841312570020992032241111111110" versao="4.00">
+      <ide>
+        <cUF>42</cUF>
+        <cCT>11111111</cCT>
+        <CFOP>6353</CFOP>
+        <natOp>PRESTACAO DE SERVICO</natOp>
+        <mod>57</mod>
+        <serie>2</serie>
+        <nCT>99203224</nCT>
+        <dhEmi>2024-03-27T00:00:00-03:00</dhEmi>
+        <tpImp>1</tpImp>
+        <tpEmis>1</tpEmis>
+        <cDV>0</cDV>
+        <tpAmb>2</tpAmb>
+        <tpCTe>5</tpCTe>
+        <procEmi>0</procEmi>
+        <verProc>4.0</verProc>
+        <cMunEnv>4216305</cMunEnv>
+        <xMunEnv>SAO JOAO BATISTA</xMunEnv>
+        <UFEnv>SC</UFEnv>
+        <modal>01</modal>
+        <tpServ>0</tpServ>
+        <UFIni>SC</UFIni>
+        <UFFim>SP</UFFim>
+        <retira>1</retira>
+      </ide>
+      <compl>
+        <xObs>CT-e simplificado de teste, dados ficticios.</xObs>
+      </compl>
+      <emit>
+        <CNPJ>92382301841312</CNPJ>
+        <IE>232412442</IE>
+        <xNome>FANTASMA TRANSPORTES LTDA</xNome>
+        <xFant>FANTASMA TRANSPORTES LTDA</xFant>
+        <enderEmit>
+          <xLgr>RUA TESTE FANTASMA</xLgr>
+          <nro>0099</nro>
+          <xBairro>FANTASMA</xBairro>
+          <cMun>4216305</cMun>
+          <xMun>SAO JOAO BATISTA</xMun>
+          <CEP>88240000</CEP>
+          <UF>SC</UF>
+          <fone>48999000066</fone>
+        </enderEmit>
+        <CRT>1</CRT>
+      </emit>
+      <toma>
+        <toma>4</toma>
+        <indIEToma>2</indIEToma>
+        <CNPJ>23924902942209</CNPJ>
+        <IE>ISENTO</IE>
+        <xNome>TOMADOR FANTASMA LTDA</xNome>
+        <fone>47232332239</fone>
+        <enderToma>
+          <xLgr>RODOVIA SC FANTASMA</xLgr>
+          <nro>122</nro>
+          <xBairro>TESTE</xBairro>
+          <cMun>4216305</cMun>
+          <xMun>SAO JOAO BATISTA</xMun>
+          <CEP>88240000</CEP>
+          <UF>SC</UF>
+          <cPais>1058</cPais>
+          <xPais>BRASIL</xPais>
+        </enderToma>
+      </toma>
+      <infCarga>
+        <vCarga>3016.92</vCarga>
+        <proPred>FITA GOMADA SEMI-KRAFT 80MM</proPred>
+        <infQ>
+          <cUnid>03</cUnid>
+          <tpMed>99</tpMed>
+          <qCarga>14</qCarga>
+        </infQ>
+        <infQ>
+          <cUnid>01</cUnid>
+          <tpMed>00</tpMed>
+          <qCarga>209.8000</qCarga>
+        </infQ>
+      </infCarga>
+      <det nItem="1">
+        <cMunIni>4216305</cMunIni>
+        <xMunIni>SAO JOAO BATISTA</xMunIni>
+        <cMunFim>3556453</cMunFim>
+        <xMunFim>VARGEM GRANDE PAULISTA</xMunFim>
+        <vPrest>150.00</vPrest>
+        <vRec>150.00</vRec>
+        <Comp>
+          <xNome>FRETE PESO</xNome>
+          <vComp>120.00</vComp>
+        </Comp>
+        <Comp>
+          <xNome>PEDAGIO</xNome>
+          <vComp>30.00</vComp>
+        </Comp>
+        <infNFe>
+          <chNFe>42240323924902942209550010000012341111111115</chNFe>
+        </infNFe>
+      </det>
+      <det nItem="2">
+        <cMunIni>4216305</cMunIni>
+        <xMunIni>SAO JOAO BATISTA</xMunIni>
+        <cMunFim>3509502</cMunFim>
+        <xMunFim>CAMPINAS</xMunFim>
+        <vPrest>50.00</vPrest>
+        <vRec>50.00</vRec>
+        <Comp>
+          <xNome>FRETE PESO</xNome>
+          <vComp>50.00</vComp>
+        </Comp>
+        <infNFe>
+          <chNFe>42240323924902942209550010000012351111111112</chNFe>
+        </infNFe>
+      </det>
+      <det nItem="3">
+        <cMunIni>4216305</cMunIni>
+        <xMunIni>SAO JOAO BATISTA</xMunIni>
+        <cMunFim>3509502</cMunFim>
+        <xMunFim>CAMPINAS</xMunFim>
+        <vPrest>21.19</vPrest>
+        <vRec>21.19</vRec>
+        <Comp>
+          <xNome>TAXAS</xNome>
+          <vComp>21.19</vComp>
+        </Comp>
+        <infDocAnt>
+          <chCTe>42240392382301841312570020000992031111111114</chCTe>
+          <tpPrest>1</tpPrest>
+        </infDocAnt>
+      </det>
+      <infModal versaoModal="4.00">
+        <rodo>
+          <RNTRC>23920392</RNTRC>
+        </rodo>
+      </infModal>
+      <imp>
+        <ICMS>
+          <ICMS00>
+            <CST>00</CST>
+            <vBC>221.19</vBC>
+            <pICMS>12.00</pICMS>
+            <vICMS>26.54</vICMS>
+          </ICMS00>
+        </ICMS>
+        <vTotTrib>56.40</vTotTrib>
+      </imp>
+      <total>
+        <vTPrest>221.19</vTPrest>
+        <vTRec>221.19</vTRec>
+        <IBSCBSTot>
+          <vBCIBSCBS>221.19</vBCIBSCBS>
+          <gIBS>
+            <gIBSUF>
+              <vDif>0.00</vDif>
+              <vDevTrib>0.00</vDevTrib>
+              <vIBSUF>1.10</vIBSUF>
+            </gIBSUF>
+            <gIBSMun>
+              <vDif>0.00</vDif>
+              <vDevTrib>0.00</vDevTrib>
+              <vIBSMun>0.55</vIBSMun>
+            </gIBSMun>
+            <vIBS>1.65</vIBS>
+          </gIBS>
+          <gCBS>
+            <vDif>0.00</vDif>
+            <vDevTrib>0.00</vDevTrib>
+            <vCBS>8.85</vCBS>
+          </gCBS>
+        </IBSCBSTot>
+      </total>
+    </infCte>
+    <infCTeSupl>
+      <qrCodCTe>https://dfe-portal.svrs.rs.gov.br/cte/qrCode?chCTe=42240392382301841312570020992032241111111110</qrCodCTe>
+    </infCTeSupl>
+  </CTeSimp>
+  <protCTe versao="4.00">
+    <infProt>
+      <tpAmb>2</tpAmb>
+      <verAplic>RS20240222155212</verAplic>
+      <chCTe>42240392382301841312570020992032241111111110</chCTe>
+      <dhRecbto>2024-03-27T20:17:16-03:00</dhRecbto>
+      <nProt>232424011124902</nProt>
+      <digVal>UCtDCEsja/Ljq5GjpftJHAK3oHI=</digVal>
+      <cStat>100</cStat>
+      <xMotivo>Autorizado o uso do CT-e</xMotivo>
+    </infProt>
+  </protCTe>
+</cteSimpProc>

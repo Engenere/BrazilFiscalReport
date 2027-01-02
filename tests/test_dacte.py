@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 
 import pytest
 
@@ -403,3 +404,55 @@ def test_dacte_doc_originario_outros_pdf(tmp_path, load_dacte):
     dacte = load_dacte("dacte_doc_originario_outros.xml")
     pdf_path = get_pdf_output_path("dacte", "dacte_doc_originario_outros")
     assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado(tmp_path, load_dacte):
+    """CT-e Simplificado (tpCTe 5, tomador terceiro) gera o DACTE.
+
+    Sem os quadros de remetente/destinatário/expedidor/recebedor, que não
+    existem no XML; município de término distinto entre os det sai só como
+    UF. Antes, o DACTE quebrava com KeyError: '5' em TP_CTE.
+    """
+    dacte = load_dacte("dacte_cte_simplificado.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_cte_simplificado")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado_substituicao(tmp_path, load_dacte):
+    """Substituição do simplificado (tpCTe 6), tomador remetente (papel 0).
+
+    Município de término igual em todos os det sai no quadro; com
+    display_ibs_cbs, o bloco IBS/CBS imprime os valores de
+    total/IBSCBSTot (sem alíquota única, o imposto é por det).
+    """
+    dacte = load_dacte(
+        "dacte_cte_simplificado_substituicao.xml",
+        config=DacteConfig(display_ibs_cbs=True),
+    )
+    pdf_path = get_pdf_output_path("dacte", "dacte_cte_simplificado_substituicao")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado_toma_destinatario(tmp_path, load_dacte):
+    """Simplificado com tomador destinatário (papel 3): os dados do tomador
+    vêm do grupo toma, como nos demais papéis."""
+    dacte = load_dacte("dacte_cte_simplificado_toma_destinatario.xml")
+    pdf_path = get_pdf_output_path("dacte", "dacte_cte_simplificado_toma_destinatario")
+    assert_pdf_equal(dacte, pdf_path, tmp_path)
+
+
+def test_dacte_cte_simplificado_valores(load_dacte):
+    """Componentes dos det agregados por nome somam o total da prestação.
+
+    É a regra que o PDF de referência não mostra: FRETE PESO aparece em
+    dois det e entra uma vez só, com a soma, para o quadro de componentes
+    bater com total/vTPrest.
+    """
+    dacte = load_dacte("dacte_cte_simplificado.xml")
+    assert dacte.comp_list == [
+        ("FRETE PESO", "170.00"),
+        ("PEDAGIO", "30.00"),
+        ("TAXAS", "21.19"),
+    ]
+    soma = sum((Decimal(valor) for _, valor in dacte.comp_list), Decimal(0))
+    assert soma == Decimal("221.19")

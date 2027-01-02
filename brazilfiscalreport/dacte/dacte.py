@@ -4,6 +4,7 @@ import re
 import textwrap
 import warnings
 import xml.etree.ElementTree as ET
+from decimal import Decimal, InvalidOperation
 from io import BytesIO
 from xml.etree.ElementTree import Element
 
@@ -21,7 +22,6 @@ from ..utils import (
     get_date_utc,
     get_tag_text,
     limit_text,
-    to_float,
 )
 from ..xfpdf import xFPDF
 from .config import DacteConfig, ModalType, ReceiptPosition
@@ -81,6 +81,14 @@ def _direct_text(node: Element, *path: str) -> str:
 
 def _format_amount(raw: str) -> str:
     return format_number(raw, precision=2) if raw else ""
+
+
+def _to_decimal(raw: str) -> Decimal:
+    """Valor monetário cru do XML como Decimal, tolerando ausência/inválido."""
+    try:
+        return Decimal(raw)
+    except (InvalidOperation, TypeError):
+        return Decimal(0)
 
 
 def read_ibs_cbs(ibscbs: Element) -> dict:
@@ -145,10 +153,32 @@ class Dacte(xFPDF):
         self.inf_prot = root.find(f"{URL}infProt")
         self.inf_cte_supl = root.find(f"{URL}infCTeSupl")
         toma3 = root.find(f"{URL}toma3")
-        self.tomador = toma3 if toma3 is not None else self.outros
+        # CT-e Simplificado (tpCTe 5/6, cteSimpProc/CTeSimp): não há
+        # rem/dest/exped/receb nem toma3/toma4; o tomador vem no grupo
+        # infCte/toma, as prestações nos det e os totais no grupo total.
+        # Filho direto de infCte: ide/toma3/toma é só o código do papel.
+        toma_simp = (
+            self.inf_cte.find(f"./{NS}toma") if self.inf_cte is not None else None
+        )
+        self.det_list = (
+            self.inf_cte.findall(f"./{NS}det") if self.inf_cte is not None else []
+        )
+        self.simplificado = toma_simp is not None or bool(self.det_list)
+        self.tomador = (
+            toma_simp
+            if toma_simp is not None
+            else (toma3 if toma3 is not None else self.outros)
+        )
         self.inf_carga = root.find(f"{URL}infCarga")
         self.inf_doc = root.find(f"{URL}infDoc")
-        self.v_prest = root.find(f"{URL}vPrest")
+        # Filho direto: no simplificado, det/vPrest é o valor da prestação
+        # (texto), não o grupo vPrest do CT-e normal.
+        self.v_prest = (
+            self.inf_cte.find(f"./{NS}vPrest") if self.inf_cte is not None else None
+        )
+        self.total = (
+            self.inf_cte.find(f"./{NS}total") if self.inf_cte is not None else None
+        )
         self.inf_modal = root.find(f"{URL}infModal")
         self.imp = root.find(f"{URL}imp")
         self.compl = root.find(f"{URL}compl")
@@ -163,6 +193,18 @@ class Dacte(xFPDF):
         )
         for name, value in read_ibs_cbs(self.imp_ibscbs).items():
             setattr(self, name, value)
+        if self.imp_ibscbs is None and self.total is not None:
+            # Simplificado: IBS/CBS por det, totalizados em total/IBSCBSTot.
+            # Sem alíquota única para imprimir, só os valores totais.
+            ibscbs_tot = self.total.find(f"./{NS}IBSCBSTot")
+            if ibscbs_tot is not None:
+                self.v_ibs_uf = _format_amount(
+                    _direct_text(ibscbs_tot, "gIBS", "gIBSUF", "vIBSUF")
+                )
+                self.v_ibs_mun = _format_amount(
+                    _direct_text(ibscbs_tot, "gIBS", "gIBSMun", "vIBSMun")
+                )
+                self.v_cbs = _format_amount(_direct_text(ibscbs_tot, "gCBS", "vCBS"))
 
         self.obs_dacte_list = []
         if self.compl is not None:
@@ -190,12 +232,38 @@ class Dacte(xFPDF):
         if self.inf_doc is not None:
             for doc in self.inf_doc:
                 self.inf_doc_list.append(_read_origin_document(doc, self.rem))
+        # Simplificado: documentos originários dentro de cada det
+        # (infNFe/chNFe e infDocAnt/chCTe), sem grupo infDoc.
+        for det in self.det_list:
+            for inf_nfe in det.findall(f"./{NS}infNFe"):
+                chave = extract_text(inf_nfe, "chNFe")
+                self.inf_doc_list.append(
+                    ("NFE", chave, f"{chave[22:25]}/{chave[25:34]}")
+                )
+            for inf_doc_ant in det.findall(f"./{NS}infDocAnt"):
+                chave = extract_text(inf_doc_ant, "chCTe")
+                self.inf_doc_list.append(
+                    ("CTE", chave, f"{chave[22:25]}/{chave[25:34]}")
+                )
 
         self.comp_list = []
-        for comp in self.v_prest.findall(f"{URL}Comp"):
-            self.xNome = extract_text(comp, "xNome")
-            self.vComp = extract_text(comp, "vComp")
-            self.comp_list.append((self.xNome, self.vComp))
+        if self.v_prest is not None:
+            for comp in self.v_prest.findall(f"{URL}Comp"):
+                self.xNome = extract_text(comp, "xNome")
+                self.vComp = extract_text(comp, "vComp")
+                self.comp_list.append((self.xNome, self.vComp))
+        # Simplificado: Comp por det; agrega os de mesmo nome (na ordem de
+        # aparição) para a soma dos componentes bater com total/vTPrest.
+        comp_totais = {}
+        for det in self.det_list:
+            for comp in det.findall(f"./{NS}Comp"):
+                nome = extract_text(comp, "xNome")
+                comp_totais[nome] = comp_totais.get(nome, Decimal(0)) + _to_decimal(
+                    extract_text(comp, "vComp")
+                )
+        self.comp_list.extend(
+            (nome, f"{valor:.2f}") for nome, valor in comp_totais.items()
+        )
 
         # extract orientation
         tpImp = extract_text(self.ide, "tpImp")
@@ -216,7 +284,13 @@ class Dacte(xFPDF):
         self.prot_uso = self._get_usage_protocol()
         self.mod = extract_text(self.ide, "mod")
         self.nct = extract_text(self.ide, "nCT")
-        self.toma = TP_TOMADOR[extract_text(self.tomador, "toma")]
+        # No simplificado o código 4 é "Terceiro"; no normal, toma4 é "Outro".
+        toma_codigo = extract_text(self.tomador, "toma")
+        self.toma = (
+            "TERCEIRO"
+            if self.simplificado and toma_codigo == "4"
+            else TP_TOMADOR[toma_codigo]
+        )
         self.cfop = extract_text(self.ide, "CFOP")
         self.nat_op = extract_text(self.ide, "natOp")
 
@@ -673,6 +747,20 @@ class Dacte(xFPDF):
     def _draw_recipient_sender(self, config):
         self.mun_ini = extract_text(self.ide, "xMunIni")
         self.mun_fim = extract_text(self.ide, "xMunFim")
+        if self.simplificado:
+            # ide só traz UFIni/UFFim; os municípios são por det. O município
+            # só sai no quadro se for o mesmo em todos os det; com municípios
+            # distintos (pode haver muitos det), imprime só a UF.
+            for atributo, tag in (("mun_ini", "xMunIni"), ("mun_fim", "xMunFim")):
+                municipios = [extract_text(det, tag) for det in self.det_list]
+                mesmo = (
+                    municipios[0]
+                    if municipios
+                    and municipios[0]
+                    and all(municipio == municipios[0] for municipio in municipios)
+                    else ""
+                )
+                setattr(self, atributo, mesmo)
         self.est_inico = extract_text(self.ide, "UFIni")
         self.est_fim = extract_text(self.ide, "UFFim")
         self.prod_pre = extract_text(self.inf_carga, "proPred")
@@ -723,6 +811,10 @@ class Dacte(xFPDF):
         extract_entity_data(self.exped, "exped")
         extract_entity_data(self.receb, "receb")
         extract_entity_data(self.outros, "outros")
+        if self.simplificado:
+            # Dados do tomador no próprio grupo toma (enderToma), qualquer
+            # que seja o papel; rem/dest/exped/receb não existem no XML.
+            extract_entity_data(self.tomador, "toma_simp")
 
         # Mapeamento de tipos de tomador para prefixos de atributos
         tomador_map = {
@@ -731,7 +823,10 @@ class Dacte(xFPDF):
             "RECEBEDOR": "receb",
             "DESTINATÁRIO": "dest",
             "OUTRO": "outros",
+            "TERCEIRO": "toma_simp",
         }
+        if self.simplificado:
+            tomador_map = dict.fromkeys(tomador_map, "toma_simp")
 
         # Determina o prefixo correto com base no tipo de tomador,
         # padrão para "rem" se não encontrado
@@ -787,19 +882,58 @@ class Dacte(xFPDF):
             y2=section_start_y,
         )
 
+        def draw_produto(y):
+            """Quadro do produto predominante/valor da carga, na altura `y`."""
+            self.rect(x=x_margin, y=y, w=self.epw - 0.1 * x_margin, h=6, style="")
+            self.set_font(self.default_font, "", 7)
+            self.set_xy(self.l_margin, y + 2)
+            self.multi_cell(w=0, h=2, text="PRODUTO PREDOMINATE", align="L")
+
+            self.set_font(self.default_font, "B", 6.5)
+            self.set_xy(self.l_margin + 32, y + 2)
+            self.multi_cell(w=0, h=2, text=limit_text(self.prod_pre, 70), align="L")
+
+            self.set_font(self.default_font, "", 7)
+            self.set_xy(x_line_middle + 40, y + 2)
+            self.multi_cell(w=0, h=2, text="VALOR TOTAL DA CARGA", align="L")
+
+            self.set_font(self.default_font, "B", 7)
+            self.set_xy(x_line_middle + 72, y + 2)
+            self.multi_cell(w=0, h=2, text=f"R$ {self.v_total_carga}", align="L")
+
         self.set_font(self.default_font, "", 8)
         self.set_xy(x=self.l_margin, y=section_start_y + 2)
         self.multi_cell(w=0, h=0, text="INÍCIO DA PRESTAÇÃO", align="L")
         self.set_xy(x=self.l_margin, y=section_start_y + 2)
         self.set_font(self.default_font, "B", 8)
-        self.multi_cell(w=0, h=6, text=f"{self.mun_ini} - {self.est_inico}", align="L")
+        self.multi_cell(
+            w=0,
+            h=6,
+            text=f"{self.mun_ini} - {self.est_inico}"
+            if self.mun_ini
+            else self.est_inico,
+            align="L",
+        )
 
         self.set_font(self.default_font, "", 8)
         self.set_xy(x_line_middle, section_start_y + 2)
         self.multi_cell(w=0, h=0, text="TÉRMINO DA PRESTAÇÃO", align="L")
         self.set_xy(x_line_middle, section_start_y + 2)
         self.set_font(self.default_font, "B", 8)
-        self.multi_cell(w=0, h=6, text=f"{self.mun_fim} - {self.est_fim}", align="L")
+        self.multi_cell(
+            w=0,
+            h=6,
+            text=f"{self.mun_fim} - {self.est_fim}" if self.mun_fim else self.est_fim,
+            align="L",
+        )
+
+        if self.simplificado:
+            # Sem rem/dest/exped/receb no XML, os quatro quadros não são
+            # desenhados (sairiam em branco, com ". ," solto). O produto sobe
+            # para logo abaixo do início/término e o tomador acompanha em
+            # _draw_service_recipient; o restante flui a partir de self.y.
+            draw_produto(section_start_y + 7)
+            return
 
         self.rect(
             x=x_margin, y=section_start_y, w=self.epw - 0.1 * x_margin, h=24, style=""
@@ -1114,24 +1248,7 @@ class Dacte(xFPDF):
         self.multi_cell(w=0, h=34, text=f"{self.exped_fone}", align="L")
 
         section_start_y += 18
-        self.rect(
-            x=x_margin, y=section_start_y, w=self.epw - 0.1 * x_margin, h=6, style=""
-        )
-        self.set_font(self.default_font, "", 7)
-        self.set_xy(self.l_margin, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text="PRODUTO PREDOMINATE", align="L")
-
-        self.set_font(self.default_font, "B", 6.5)
-        self.set_xy(self.l_margin + 32, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text=limit_text(self.prod_pre, 70), align="L")
-
-        self.set_font(self.default_font, "", 7)
-        self.set_xy(x_line_middle + 40, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text="VALOR TOTAL DA CARGA", align="L")
-
-        self.set_font(self.default_font, "B", 7)
-        self.set_xy(x_line_middle + 72, section_start_y + 2)
-        self.multi_cell(w=0, h=2, text=f"R$ {self.v_total_carga}", align="L")
+        draw_produto(section_start_y)
 
     def _draw_service_recipient(self, config):
         self.inf_carga_nome = extract_text(self.inf_carga, "proPred")
@@ -1142,7 +1259,10 @@ class Dacte(xFPDF):
         self.inf_carga_q = extract_text(self.inf_carga, "qCarga")
 
         x_margin = self.l_margin
-        y_margin = 123
+        # No simplificado os quadros de rem/dest (24, com a faixa de
+        # início/término de 7 dentro) e exped/receb (18) não existem:
+        # 24 + 18 - 7 = 35 a menos até o tomador.
+        y_margin = 123 - 35 if self.simplificado else 123
         page_width = self.epw
 
         self.set_margins(
@@ -1408,10 +1528,17 @@ class Dacte(xFPDF):
             extract_text(self.icms, f"pRedBC{icms_suffix}"), precision=2
         )
         self.rntrc = extract_text(self.inf_modal, "RNTRC")
-        self.v_tpprest = format_number(
-            extract_text(self.v_prest, "vTPrest"), precision=2
-        )
-        self.v_rec = format_number(extract_text(self.v_prest, "vRec"), precision=2)
+        if self.simplificado:
+            # Totais no grupo total; det/vPrest e det/vRec são por prestação.
+            self.v_tpprest = format_number(
+                extract_text(self.total, "vTPrest"), precision=2
+            )
+            self.v_rec = format_number(extract_text(self.total, "vTRec"), precision=2)
+        else:
+            self.v_tpprest = format_number(
+                extract_text(self.v_prest, "vTPrest"), precision=2
+            )
+            self.v_rec = format_number(extract_text(self.v_prest, "vRec"), precision=2)
 
         section_start_y = y_margin + 1
 
@@ -1451,7 +1578,7 @@ class Dacte(xFPDF):
         # "OUTROS" porque xNome é texto livre e um componente real pode se
         # chamar assim.
         if len(comp_list) > 9:
-            demais = sum(to_float(valor) for _, valor in comp_list[8:])
+            demais = sum((_to_decimal(valor) for _, valor in comp_list[8:]), Decimal(0))
             comp_list = comp_list[:8] + [("DEMAIS", f"{demais:.2f}")]
         col1 = comp_list[:3]  # Primeiros 3 componentes
         col2 = comp_list[3:6]  # Próximos 3 componentes

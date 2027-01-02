@@ -22,6 +22,10 @@ TP_CTE = {
     "1": "COMPLEMENTAR",
     "2": "ANULADO",
     "3": "SUSBTITUTO",
+    # CT-e Simplificado (NT 2024.002): 5 - Simplificado, 6 - Substituição
+    # do Simplificado.
+    "5": "SIMPLIFICADO",
+    "6": "SUBSTITUIÇÃO SIMPLIFICADO",
 }
 
 TP_SERVICO = {
